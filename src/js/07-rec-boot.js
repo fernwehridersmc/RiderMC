@@ -142,10 +142,19 @@ if(APPN&&APPN.addListener){APPN.addListener("backButton",()=>{
   APPN.addListener("appStateChange",st=>{if(st.isActive){if(REC&&screen==="gravar")renderRec()}else flush()});
 }
 
-/* visualizador de foto */
-function openViewer(u,cap){$("viewerImg").src=u;$("viewerCap").textContent=cap||"";$("viewer").hidden=false}
+/* visualizador de foto: passa pra lado (setas ou arrastando o dedo) */
+let vList=[],vIdx=0;
+function openViewer(u,cap){openViewerList([{u,cap}],0)}
+function openViewerList(list,i){vList=list;vIdx=i;showV();$("viewer").hidden=false}
+function showV(){const it=vList[vIdx];if(!it)return;$("viewerImg").src=it.u;$("viewerCap").textContent=(it.cap||"")+(vList.length>1?`  (${vIdx+1}/${vList.length})`:"");
+  $("viewerPrev").hidden=vList.length<2;$("viewerNext").hidden=vList.length<2}
+function stepV(d){if(vList.length<2)return;vIdx=(vIdx+d+vList.length)%vList.length;showV()}
+$("viewerPrev").onclick=e=>{e.stopPropagation();stepV(-1)};$("viewerNext").onclick=e=>{e.stopPropagation();stepV(1)};
 $("viewerClose").onclick=()=>$("viewer").hidden=true;
 $("viewer").onclick=e=>{if(e.target===$("viewer"))$("viewer").hidden=true};
+let vX=null;$("viewer").addEventListener("touchstart",e=>{vX=e.touches[0].clientX},{passive:true});
+$("viewer").addEventListener("touchend",e=>{if(vX==null)return;const dx=e.changedTouches[0].clientX-vX;vX=null;if(Math.abs(dx)>50)stepV(dx<0?1:-1)});
+document.addEventListener("keydown",e=>{if($("viewer").hidden)return;if(e.key==="ArrowRight")stepV(1);if(e.key==="ArrowLeft")stepV(-1)});
 
 /* ================= arquivos ================= */
 function downloadBlob(blob,nome){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
@@ -165,7 +174,7 @@ $("btnExport").onclick=async()=>{
   toast("Preparando o backup…");const fotos={};
   for(const f of todasFotos()){try{const b=await fotoGet(f);if(b)fotos[f]=await blobToDataURL(b)}catch(e){}}
   DB.ultimoBackup=new Date().toISOString();
-  const pack={app:"diario-fernweh-riders",nomeApp:"Fernweh Viagens",versao:5,exportadoEm:DB.ultimoBackup,viagens:DB.viagens,gastos:DB.gastos,itens:DB.itens,moto:DB.moto,monumentos:DB.monumentos,posts:DB.posts,
+  const pack={app:"diario-fernweh-riders",nomeApp:"Fernweh Viagens",versao:5,exportadoEm:DB.ultimoBackup,viagens:DB.viagens,gastos:DB.gastos,itens:DB.itens,moto:DB.moto,monumentos:DB.monumentos,posts:DB.posts,monVer:DB.monVer,
     checkins:DB.checkins,docs:DB.docs,pessoas:DB.pessoas,perfil:DB.perfil,conqVistas:DB.conqVistas,fotos};
   const blob=new Blob([JSON.stringify(pack)],{type:"application/json"});
   const nome=`fernweh-viagens-${todayISO()}.json`;
@@ -195,6 +204,7 @@ async function doImport(replace){
   if(!replace&&Array.isArray(d.monumentos))mergeById(DB.monumentos,d.monumentos);
   if(!replace&&d.moto){if(d.moto.odo!=null&&(DB.moto.odo==null||d.moto.odo>DB.moto.odo)){DB.moto.odo=d.moto.odo;DB.moto.odoData=d.moto.odoData}
     if(!DB.moto.placa&&d.moto.placa){DB.moto.placa=d.moto.placa;DB.moto.nome=d.moto.nome||DB.moto.nome;if(d.moto.tanque)DB.moto.tanque=d.moto.tanque}}
+  if(replace)DB.monVer=d.monVer||1;atualizarMonumentos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id);
   else DB.conqVistas=[...new Set([...DB.conqVistas,...(d.conqVistas||conquistas().filter(c=>c.ok).map(c=>c.id))])];
   for(const[id,du]of Object.entries(d.fotos||{})){try{await fotoPut(id,await dataURLToBlob(du))}catch(e){}}

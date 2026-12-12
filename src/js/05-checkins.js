@@ -59,25 +59,65 @@ const BRP=(()=>{let x0=180,x1=-180,y0=90,y1=-90;
   return{W,H,X:lon=>pad+(lon-x0)*k*sc,Y:lat=>pad+(y1-lat)*sc}})();
 function ufPath(uf){return BR_UF[uf].r.map(r=>"M"+r.map(([x,y])=>BRP.X(x).toFixed(1)+" "+BRP.Y(y).toFixed(1)).join("L")+"Z").join("")}
 let ckFiltro="";
+/* zoom do mapa do Brasil: k = aproximação (1 = Brasil inteiro), x/y = canto do recorte */
+let brZ={k:1,x:0,y:0},brPinsData=[],brMoved=false;
 async function renderCheckins(){
   const vis=ufsVisitados();const cks=[...DB.checkins].sort((a,b)=>((b.data||"")+(b.hora||"")).localeCompare((a.data||"")+(a.hora||"")));
-  const inBR=cks.filter(c=>c.lat!=null&&c.uf!=="EX");
-  /* fotos maiores quando são poucas */
-  const R=inBR.length>40?14:inBR.length>15?19:25;
-  let svg=`<svg viewBox="0 0 ${BRP.W} ${BRP.H}" role="img" aria-label="Mapa do Brasil com ${vis.size} estados visitados e ${inBR.length} check-ins"><defs>`;
-  const pins=[];
-  for(const c of[...inBR].reverse()){const u=await fotoURL(c.foto);const x=BRP.X(c.lon),y=BRP.Y(c.lat);pins.push({c,u,x,y})}
-  pins.forEach((p,i)=>svg+=`<clipPath id="cp${i}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${R}"/></clipPath>`);
-  svg+=`</defs>`;
-  svg+=Object.keys(BR_UF).map(uf=>`<path class="uf${vis.has(uf)?" on":""}" d="${ufPath(uf)}" stroke-width="${vis.has(uf)?2.4:1.2}" data-uf="${uf}"><title>${esc(BR_UF[uf].n)}</title></path>`).join("");
-  svg+=Object.keys(BR_UF).filter(u=>vis.has(u)).map(uf=>{const r=BR_UF[uf].r.reduce((a,b)=>b.length>a.length?b:a);let sx=0,sy=0;r.forEach(([x,y])=>{sx+=x;sy+=y});return`<text x="${BRP.X(sx/r.length).toFixed(0)}" y="${BRP.Y(sy/r.length).toFixed(0)}" fill="#FF8A62" font-family="Plex Mono,monospace" font-weight="700" font-size="20" text-anchor="middle" opacity=".75">${uf}</text>`}).join("");
-  pins.forEach((p,i)=>{svg+=p.u?`<g data-ck="${p.c.id}" style="cursor:pointer"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${R+4}" fill="#FF6A3D"/><image href="${p.u}" x="${(p.x-R).toFixed(1)}" y="${(p.y-R).toFixed(1)}" width="${R*2}" height="${R*2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp${i})"/></g>`
-    :`<g data-ck="${p.c.id}" style="cursor:pointer"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${R*0.6}" fill="#FF6A3D" stroke="#fff" stroke-width="3"/></g>`});
-  svg+=`</svg>`;
-  $("brBox").innerHTML=svg+`<div class="brlegend"><span><b>${vis.size}</b>/27 estados</span><span><b>${cks.length}</b> check-ins</span><span><b>${new Set(cks.map(c=>(c.cidade||"").toLowerCase()).filter(Boolean)).size}</b> cidades</span></div>`;
-  $("brBox").querySelectorAll("[data-ck]").forEach(g=>g.addEventListener("click",()=>{const c=DB.checkins.find(x=>x.id===g.dataset.ck);if(!c)return;fotoURL(c.foto).then(u=>{if(u)openViewer(u,`${c.nome||c.cidade||"Check-in"} · ${[c.cidade,c.uf].filter(Boolean).join("/")} · ${fmtData(c.data)}`);else openCkSheet({id:c.id})})}));
-  $("brBox").querySelectorAll("path[data-uf]").forEach(p=>p.addEventListener("click",()=>{ckFiltro=ckFiltro===p.dataset.uf?"":p.dataset.uf;renderCkList()}));
+  brPinsData=[];for(const c of cks){if(c.lat==null||c.uf==="EX")continue;brPinsData.push({c,u:await fotoURL(c.foto),x:BRP.X(c.lon),y:BRP.Y(c.lat)})}
+  const lbl=Object.keys(BR_UF).filter(u=>vis.has(u)).map(uf=>{const r=BR_UF[uf].r.reduce((a,b)=>b.length>a.length?b:a);let sx=0,sy=0;r.forEach(([x,y])=>{sx+=x;sy+=y});return`<text class="uflbl" x="${BRP.X(sx/r.length).toFixed(0)}" y="${BRP.Y(sy/r.length).toFixed(0)}" fill="#FF8A62" font-family="Plex Mono,monospace" font-weight="700" font-size="20" text-anchor="middle" opacity=".75" pointer-events="none">${uf}</text>`}).join("");
+  $("brBox").innerHTML=`<svg id="brSvg" viewBox="0 0 ${BRP.W} ${BRP.H}" role="img" aria-label="Mapa do Brasil com ${vis.size} estados visitados e ${brPinsData.length} check-ins" style="touch-action:none">
+    <g>${Object.keys(BR_UF).map(uf=>`<path class="uf${vis.has(uf)?" on":""}" d="${ufPath(uf)}" stroke-width="${vis.has(uf)?2.4:1.2}" vector-effect="non-scaling-stroke" data-uf="${uf}"><title>${esc(BR_UF[uf].n)}</title></path>`).join("")}${lbl}</g>
+    <g id="brPins"></g></svg>
+    <div class="brzoom"><button type="button" id="brIn" aria-label="Aproximar">+</button><button type="button" id="brOut" aria-label="Afastar">−</button><button type="button" id="brReset" aria-label="Ver o Brasil inteiro">⤢</button></div>
+    <div class="brlegend"><span><b>${vis.size}</b>/27 estados</span><span><b>${cks.length}</b> check-ins</span><span><b>${new Set(cks.map(c=>(c.cidade||"").toLowerCase()).filter(Boolean)).size}</b> cidades</span></div>`;
+  const svg=$("brSvg");
+  $("brIn").onclick=()=>{if(brZ.k<=1&&brPinsData.length){const xs=brPinsData.map(p=>p.x),ys=brPinsData.map(p=>p.y);const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;brZ.k=2;brZ.x=cx-BRP.W/4;brZ.y=cy-BRP.H/4;brApply()}else brZoomAt(2,0,0,true)};$("brOut").onclick=()=>brZoomAt(.5,BRP.W/2,BRP.H/2,true);$("brReset").onclick=()=>{brZ={k:1,x:0,y:0};brApply()};
+  svg.querySelectorAll("path[data-uf]").forEach(p=>p.addEventListener("click",()=>{if(brMoved)return;ckFiltro=ckFiltro===p.dataset.uf?"":p.dataset.uf;renderCkList()}));
+  brGestos(svg);brApply();
   renderCkList();
+}
+function brClamp(){const k=brZ.k=Math.max(1,Math.min(16,brZ.k));const w=BRP.W/k,h=BRP.H/k;brZ.x=Math.max(0,Math.min(BRP.W-w,brZ.x));brZ.y=Math.max(0,Math.min(BRP.H-h,brZ.y))}
+/* aproxima mantendo o ponto (px,py) do mapa no mesmo lugar; centro=true centraliza no recorte atual */
+function brZoomAt(f,px,py,centro){const k0=brZ.k;if(centro){px=brZ.x+BRP.W/k0/2;py=brZ.y+BRP.H/k0/2}
+  const k1=Math.max(1,Math.min(16,k0*f));const rx=(px-brZ.x)/(BRP.W/k0),ry=(py-brZ.y)/(BRP.H/k0);
+  brZ.k=k1;brZ.x=px-rx*BRP.W/k1;brZ.y=py-ry*BRP.H/k1;brApply()}
+function brApply(){brClamp();const svg=$("brSvg");if(!svg)return;const w=BRP.W/brZ.k,h=BRP.H/brZ.k;
+  svg.setAttribute("viewBox",`${brZ.x.toFixed(1)} ${brZ.y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+  svg.querySelectorAll(".uflbl").forEach(t=>t.setAttribute("font-size",(20/Math.sqrt(brZ.k)).toFixed(1)));
+  brDrawPins()}
+/* fotos que ficariam uma em cima da outra viram um grupo com o número */
+function brDrawPins(){
+  const svg=$("brSvg");if(!svg)return;const px=svg.clientWidth||360;const u=(BRP.W/brZ.k)/px; /* unidades do mapa por pixel da tela */
+  const R=21*u,gap=2.3*R;const cl=[];
+  for(const p of brPinsData){const c=cl.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<gap);if(c)c.items.push(p);else cl.push({x:p.x,y:p.y,items:[p]})}
+  let h="";cl.forEach((c,i)=>{const f=c.items.find(x=>x.u)||c.items[0];const n=c.items.length;const x=c.x.toFixed(1),y=c.y.toFixed(1);
+    h+=`<g data-cl="${i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${(R+3.5*u).toFixed(2)}" fill="#FF6A3D"/>`+
+      (f.u?`<clipPath id="bc${i}"><circle cx="${x}" cy="${y}" r="${R.toFixed(2)}"/></clipPath><image href="${f.u}" x="${(c.x-R).toFixed(1)}" y="${(c.y-R).toFixed(1)}" width="${(2*R).toFixed(2)}" height="${(2*R).toFixed(2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#bc${i})"/>`
+        :`<circle cx="${x}" cy="${y}" r="${(R*.55).toFixed(2)}" fill="#fff"/>`)+
+      (n>1?`<circle cx="${(c.x+R*.85).toFixed(1)}" cy="${(c.y-R*.85).toFixed(1)}" r="${(11*u).toFixed(2)}" fill="#0D1416" stroke="#FF6A3D" stroke-width="${(2*u).toFixed(2)}"/><text x="${(c.x+R*.85).toFixed(1)}" y="${(c.y-R*.85+4.5*u).toFixed(1)}" fill="#fff" font-family="Plex Mono,monospace" font-weight="700" font-size="${(13*u).toFixed(2)}" text-anchor="middle">${n}</text>`:"")+`</g>`});
+  const g=$("brPins");g.innerHTML=h;
+  g.querySelectorAll("[data-cl]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();if(brMoved)return;const c=cl[+el.dataset.cl];
+    if(c.items.length>1){const xs=c.items.map(p=>p.x),ys=c.items.map(p=>p.y);const bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+      if(brZ.k<16&&Math.max(bw,bh)>0.5){const k=Math.min(16,Math.max(brZ.k*1.8,Math.min(BRP.W/(bw*3+1),BRP.H/(bh*3+1))));brZ.k=k;brZ.x=(Math.min(...xs)+Math.max(...xs))/2-BRP.W/k/2;brZ.y=(Math.min(...ys)+Math.max(...ys))/2-BRP.H/k/2;brApply();return}}
+    abrirFotosCk(c.items.map(p=>p.c))}));
+}
+/* arrastar com um dedo, pinça com dois, roda do mouse, toque duplo aproxima */
+function brGestos(svg){
+  const pts=new Map();let start=null,lastTap=0;
+  const toMap=(cx,cy)=>{const r=svg.getBoundingClientRect();return{x:brZ.x+(cx-r.left)/r.width*BRP.W/brZ.k,y:brZ.y+(cy-r.top)/r.height*BRP.H/brZ.k}};
+  svg.addEventListener("pointerdown",e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});brMoved=false;
+    if(pts.size===1){start={cx:e.clientX,cy:e.clientY,x:brZ.x,y:brZ.y}}
+    if(pts.size===2){const[a,b]=[...pts.values()];start={d:Math.hypot(a.x-b.x,a.y-b.y),k:brZ.k,m:toMap((a.x+b.x)/2,(a.y+b.y)/2)}}});
+  svg.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=svg.getBoundingClientRect();
+    if(pts.size===1&&start.cx!=null){const dx=e.clientX-start.cx,dy=e.clientY-start.cy;if(Math.hypot(dx,dy)>6)brMoved=true;if(!brMoved||brZ.k<=1)return;
+      brZ.x=start.x-dx/r.width*BRP.W/brZ.k;brZ.y=start.y-dy/r.height*BRP.H/brZ.k;brApply()}
+    else if(pts.size===2&&start.d){const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);brMoved=true;
+      const k=Math.max(1,Math.min(16,start.k*d/start.d));const mx=((a.x+b.x)/2-r.left)/r.width,my=((a.y+b.y)/2-r.top)/r.height;
+      brZ.k=k;brZ.x=start.m.x-mx*BRP.W/k;brZ.y=start.m.y-my*BRP.H/k;brApply()}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size===0){if(!brMoved){const now=Date.now();if(now-lastTap<300){const m=toMap(e.clientX,e.clientY);brZoomAt(2,m.x,m.y)}lastTap=now}setTimeout(()=>{brMoved=false},50);start=null}
+    else if(pts.size===1){const[a]=[...pts.values()];start={cx:a.x,cy:a.y,x:brZ.x,y:brZ.y}}};
+  svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+  svg.addEventListener("wheel",e=>{e.preventDefault();const m=toMap(e.clientX,e.clientY);brZoomAt(e.deltaY<0?1.4:1/1.4,m.x,m.y)},{passive:false});
 }
 function renderCkList(){
   const vis=ufsVisitados();const cks=[...DB.checkins].sort((a,b)=>((b.data||"")+(b.hora||"")).localeCompare((a.data||"")+(a.hora||"")));
@@ -97,11 +137,8 @@ $("ckMapReal").onclick=async()=>{
   let box=$("ckMapBox");
   if(box){box.remove();mapCk=null;$("ckMapReal").innerHTML=`${ic("map",18)}Ver no mapa de ruas`;return}
   box=document.createElement("div");box.id="ckMapBox";box.className="map tall";$("brBox").after(box);$("ckMapReal").innerHTML=`${ic("map",18)}Esconder mapa de ruas`;
-  mapCk=mkMap(box);layCk=L.layerGroup().addTo(mapCk);const pts=[];
-  for(const c of DB.checkins){if(c.lat==null)continue;pts.push([c.lat,c.lon]);const u=await fotoURL(c.foto);
-    const m=L.marker([c.lat,c.lon],{icon:photoIcon(u,c.uf)}).addTo(layCk);const div=document.createElement("div");
-    div.innerHTML=`<b>${esc(c.nome||c.cidade||"Check-in")}</b>${esc([c.cidade,c.uf].filter(Boolean).join("/"))} · ${esc(fmtData(c.data))}<div class="row" style="margin-top:8px"><button class="btn btn-sm" type="button">Editar</button><a class="btn btn-sm" href="${wazeURL(c.lat,c.lon)}" target="_blank" rel="noopener">Waze</a></div>`;
-    div.querySelector("button").onclick=()=>openCkSheet({id:c.id});m.bindPopup(div)}
+  mapCk=mkMap(box);const cs=DB.checkins.filter(c=>c.lat!=null);const pts=cs.map(c=>[c.lat,c.lon]);
+  clusterPhotos(mapCk,await ckItems(cs));
   setTimeout(()=>{mapCk.invalidateSize();if(pts.length)mapCk.fitBounds(L.latLngBounds(pts),{padding:[30,30],maxZoom:12})},50);
 };
 /* imagem do mapa pra postar */

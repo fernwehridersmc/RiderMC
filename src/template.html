@@ -313,7 +313,7 @@
     <div class="card flat section">
       <div class="between"><b id="rbProg">0 de 0</b><span class="num" id="rbPct">0%</span></div>
       <div class="prog" aria-hidden="true"><i id="rbBar" style="width:0%"></i></div>
-      <p class="note">Lista montada a partir da relação pública dos Monumentos Bikers (o Paraná oficializou 7 deles na Lei 23.472/2026). Os nomes mudam de vez em quando: confira no passaporte e edite. Antes da visita, a posição é o centro da cidade.</p>
+      <p class="note">Lista oficial com os 45 monumentos (consulta de 27/10/2026). "Em obra" = ainda em construção. Antes da visita, a posição no mapa é o centro da cidade; dá pra editar qualquer um.</p>
     </div>
     <div class="chips scroll" id="rbFilter" role="group" aria-label="Filtrar monumentos"></div>
     <div class="passport" id="rbList"></div>
@@ -340,14 +340,14 @@
     <div class="list" id="favList"></div>
   </section>
 
-  <!-- ======================= GALERIA ======================= -->
+  <!-- ======================= ÁLBUM ======================= -->
   <section class="screen" id="scr-galeria" hidden aria-labelledby="t-gal">
     <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
-    <h3 id="t-gal">Galeria</h3>
+    <h3 id="t-gal">Álbum de fotos</h3>
     <select id="galTrip" aria-label="Filtrar por viagem"></select>
     <div class="chips scroll" id="galTipo" role="group" aria-label="Filtrar por tipo"></div>
     <p class="note" id="galCount"></p>
-    <div class="grid" id="galGrid"></div>
+    <div id="album" class="section"></div>
   </section>
 
   <!-- ======================= POSTAGENS ======================= -->
@@ -746,7 +746,7 @@
   </div>
 </div>
 
-<div class="viewer" id="viewer" hidden><img id="viewerImg" alt="Foto"><button class="btn" type="button" id="viewerClose">Fechar</button><div class="cap" id="viewerCap"></div></div>
+<div class="viewer" id="viewer" hidden><img id="viewerImg" alt="Foto"><button class="btn" type="button" id="viewerClose">Fechar</button><button class="vnav prev" type="button" id="viewerPrev" aria-label="Foto anterior">‹</button><button class="vnav next" type="button" id="viewerNext" aria-label="Próxima foto">›</button><div class="cap" id="viewerCap"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>

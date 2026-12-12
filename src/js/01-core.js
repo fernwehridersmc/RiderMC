@@ -27,36 +27,55 @@ const CATS=[
 ];
 const cat=id=>CATS.find(c=>c.id===id)||CATS[5];
 const CASA_PADRAO=[-26.2295,-52.6716]; /* Pato Branco */
+/* Monumentos Bikers: lista oficial (consulta de 27/10/2026, numeração até 45).
+   [nº, nome, cidade, UF, lat, lon, situação]. Posição = centro aproximado da cidade até a visita. */
+const MON_VER=2;
 const DEFAULT_MON=[
  [1,"Serpenteando Café","Bocaiúva do Sul","PR",-25.206,-49.115],
- [2,"Fábrica Cafeteria / Panda Mechanics","Curitiba","PR",-25.429,-49.271],
+ [2,"Fábrica Cafeteria / Pandechanics","Curitiba","PR",-25.429,-49.271,"Em atualização na lista oficial"],
  [3,"Mirante do 12","Lauro Müller","SC",-28.393,-49.397],
  [4,"Rota 370","Urubici","SC",-28.015,-49.592],
- [5,"Parada Rota PR-218","Carlópolis","PR",-23.426,-49.722],
- [6,"Rota Bike Café","Rio dos Cedros","SC",-26.738,-49.273],
+ [5,"Parada Rota 218","Carlópolis","PR",-23.426,-49.722],
+ [6,"Parada Rota Bike Café","Rio dos Cedros","SC",-26.738,-49.273],
  [7,"Container da Serra","Doutor Pedrinho","SC",-26.716,-49.483],
  [8,"Parada 261","Guapiara","SP",-24.185,-48.532],
  [9,"Posto Rota 090","Piraí do Sul","PR",-24.526,-49.946],
- [10,"Terra Sul Motos","Jaguarão","RS",-32.566,-53.377],
- [11,"Pad Bier Cervejaria","Brasília","DF",-15.794,-47.882],
+ [10,"Terrasul Motos","Jaguarão","RS",-32.566,-53.377],
+ [11,"Pad Bier Cervejaria","Paranoá","DF",-15.773,-47.780],
  [12,"Centro Cultural Movimento","Socorro","SP",-22.591,-46.529],
- [13,"Rota 513 (Camping e Cabanas Portal dos Campos)","Ponta Grossa","PR",-25.095,-50.162],
+ [13,"Rota 513","Ponta Grossa","PR",-25.095,-50.162],
  [14,"Parador 158","Itaara","RS",-29.601,-53.765],
  [15,"Garimpo em Atividade","Ametista do Sul","RS",-27.360,-53.183],
- [17,"Pit Stop Canastra","Vargem Bonita","MG",-20.333,-46.367],
+ [16,"Bar Original – Pier SP-270","Piraju","SP",-23.194,-49.384],
+ [17,"Armazém Canastra","Piumhi","MG",-20.465,-45.958],
  [18,"Box 1200","Jundiaí","SP",-23.186,-46.884],
  [19,"Rancho Terra Crua","Salesópolis","SP",-23.532,-45.846],
- [21,"Penhasco Cervejaria","Penha","SC",-26.770,-48.646],
+ [20,"Casa Rural","Barra do Ribeiro","RS",-30.291,-51.301],
+ [21,"Parada Penhasco","Penha","SC",-26.770,-48.646],
  [22,"Restaurante Mata Virgem","Três Corações","MG",-21.692,-45.255],
  [23,"Bar do Hélio","Santo Antônio da Alegria","SP",-21.087,-47.151],
- [24,"Poço do Caixão","Timbé do Sul","SC",-28.829,-49.842],
- [25,"Parque do Peão","Barretos","SP",-20.557,-48.568],
+ [24,"Pousada e Camping Poço do Caixão","Timbé do Sul","SC",-28.829,-49.842],
+ [25,"Os Independentes (Parque do Peão)","Barretos","SP",-20.557,-48.568],
  [26,"Restaurante Portal Grill","Porto União","SC",-26.238,-51.078],
  [27,"Restaurante Pedra do Baú","São Bento do Sapucaí","SP",-22.689,-45.731],
  [28,"Hotel Barra Bonita","Barra Bonita","SP",-22.495,-48.558],
- [30,"Drei Schritte Restô Bar","Katueté","PY",-24.247,-54.757],
+ [29,"Rancho Gastronomia e Cultura","São José do Barreiro","SP",-22.645,-44.577],
+ [30,"Drei Schritte Restô Bar","Katueté (Paraguai)","PY",-24.247,-54.757],
+ [31,"Pro Tork","Siqueira Campos","PR",-23.689,-49.834],
  [32,"Hell's Dogs Motorcycle Bar","Foz do Iguaçu","PR",-25.516,-54.585],
- [null,"Pro Tork","Siqueira Campos","PR",-23.689,-49.834]
+ [33,"Zapata Garage","Garça","SP",-22.212,-49.656,"Visita com agendamento"],
+ [34,"Parada da Búfala","Sete Barras","SP",-24.388,-47.926],
+ [35,"Portal de São Lourenço","São Lourenço","MG",-22.116,-45.054],
+ [36,"Route 60","Abadiânia","GO",-16.197,-48.706],
+ [37,"Bela Vista Mall","Conceição do Mato Dentro","MG",-19.037,-43.425],
+ [38,"MAPY","Mauá da Serra","PR",-23.899,-51.227],
+ [39,"Mar & Sol Praia Hotel","Prado","BA",-17.341,-39.221,"Em construção"],
+ [40,"Quiosque Romano","Morro Redondo","RS",-31.588,-52.626,"Em construção"],
+ [41,"Rota 41","Casca","RS",-28.561,-51.981,"Em construção"],
+ [42,"Tapioca do Irmão Firmino","Caldas Brandão","PB",-7.103,-35.325,"Em construção"],
+ [43,"Parada Route","São Miguel do Passa Quatro","GO",-17.058,-48.662],
+ [44,"Laranja Doce – Pão com Linguiça","Martinópolis","SP",-22.146,-51.171],
+ [45,"Empório Caconde","Caconde","SP",-21.529,-46.644,"Em construção"]
 ];
 const DEFAULT_BAG=["CNH e documento da moto (CRLV)","Capacetes e intercomunicador","Capas de chuva (2)","Luvas e jaquetas","Kit de ferramentas","Kit de primeiros socorros e remédios","Carregador, cabo e power bank","Suporte do celular","GoPro, baterias e cartões","Lubrificante de corrente","Trava de disco / cadeado","Protetor solar","Roupas (por dia)","Passaporte da Rota Biker","Dinheiro trocado pro pedágio"];
 const DEFAULT_MOTOCHK=["Calibragem dos pneus","Corrente lubrificada e esticada","Nível do óleo","Freios dianteiro e traseiro","Luzes, setas e buzina","Tanque cheio","Retrovisores e manetes","Bagageiro e alforjes bem presos"];
@@ -128,14 +147,27 @@ const kvDel=k=>idbTx("kv","readwrite",s=>s.delete(k));
 const urlCache=new Map();
 async function fotoURL(id){if(!id)return null;if(urlCache.has(id))return urlCache.get(id);try{const b=await fotoGet(id);if(!b)return null;const u=URL.createObjectURL(b);urlCache.set(id,u);return u}catch(e){return null}}
 
-function defaultMon(){return DEFAULT_MON.map(([n,nome,cidade,uf,lat,lon])=>({id:uid("rb"),num:n,nome,cidade,uf,lat,lon,aprox:true,visitado:false,data:"",carimbo:false,obs:"",parada:null}))}
+function defaultMon(){return DEFAULT_MON.map(([n,nome,cidade,uf,lat,lon,sit])=>({id:uid("rb"),num:n,nome,cidade,uf,lat,lon,aprox:true,visitado:false,data:"",carimbo:false,obs:"",parada:null,sit:sit||""}))}
+/* atualiza a lista de monumentos pra oficial, sem perder visitas, carimbos e anotações */
+function atualizarMonumentos(){
+  if((DB.monVer||1)>=MON_VER)return;
+  const ms=DB.monumentos;const sl=x=>slug(x).replace(/-/g,"");
+  for(const[n,nome,cidade,uf,lat,lon,sit]of DEFAULT_MON){
+    let m=ms.find(x=>x.num===n)||ms.find(x=>x.num==null&&sl(x.nome)===sl(nome));
+    if(!m){ms.push({id:uid("rb"),num:n,nome,cidade,uf,lat,lon,aprox:true,visitado:false,data:"",carimbo:false,obs:"",parada:null,sit:sit||""});continue}
+    const mudouCidade=m.cidade!==cidade;
+    Object.assign(m,{num:n,nome,cidade,uf,sit:sit||""});
+    if(m.aprox!==false||mudouCidade&&!m.visitado){m.lat=lat;m.lon=lon;m.aprox=true}
+  }
+  DB.monVer=MON_VER;
+}
 function fresh(){return{versao:5,viagens:[],gastos:[],itens:DEFAULT_ITENS.map(i=>({id:uid("m"),...i,ultKm:null,ultData:""})),moto:{nome:"Master Ride",placa:"",tanque:16,odo:null,odoData:""},
   monumentos:defaultMon(),posts:[],checkins:[],docs:[],pessoas:[],perfil:{nomes:"Paola & Deverson",insta:"@fernweh_riders",ex:"@namotojuntospd",casa:CASA_PADRAO,casaNome:"Pato Branco - PR",contatos:"",tema:""},conqVistas:[],ultimoBackup:null}}
 function normalize(d){
   const f=fresh();d=d&&typeof d==="object"?d:{};const A=(x,def)=>Array.isArray(x)?x:def;
   return{versao:5,viagens:A(d.viagens,[]),gastos:A(d.gastos,[]),itens:A(d.itens,f.itens),moto:Object.assign(f.moto,d.moto||{}),
     monumentos:A(d.monumentos,f.monumentos),posts:A(d.posts,[]),checkins:A(d.checkins,[]),docs:A(d.docs,[]),pessoas:A(d.pessoas,[]),
-    perfil:Object.assign(f.perfil,d.perfil||{}),conqVistas:A(d.conqVistas,null),ultimoBackup:d.ultimoBackup||null};
+    perfil:Object.assign(f.perfil,d.perfil||{}),conqVistas:A(d.conqVistas,null),monVer:Array.isArray(d.monumentos)?(d.monVer||1):MON_VER,ultimoBackup:d.ultimoBackup||null};
 }
 let saveT=null,saveFail=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(flush,250);return true}
@@ -146,7 +178,7 @@ async function load(){
   let d=null;
   try{d=await kvGet("db")}catch(e){}
   if(!d){try{const r=localStorage.getItem(OLD_KEY);if(r)d=JSON.parse(r)}catch(e){}} /* migração da versão antiga */
-  DB=normalize(d);
+  DB=normalize(d);atualizarMonumentos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id); /* não festeja o que já existia */
   await flush();
   if(!saveFail){try{localStorage.removeItem(OLD_KEY)}catch(e){}}

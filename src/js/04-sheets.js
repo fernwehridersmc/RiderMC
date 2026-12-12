@@ -142,6 +142,7 @@ $("fStop").addEventListener("submit",async e=>{
   const novo=s._novo,monId=s.tipo==="monumento"?s._mon:"";delete s._novo;delete s._fotosNovas;delete s._fotosRemover;delete s._mon;
   const i=t.paradas.findIndex(x=>x.id===s.id);if(i>=0)t.paradas[i]=s;else t.paradas.push(s);
   linkMonument(t,s,monId);
+  if(s.lat!=null&&(!s.cidade||s._latCid!==s.lat+","+s.lon)){const sid=s.id;nomeDoLugar(s.lat,s.lon).then(g=>{const x=(t.paradas||[]).find(p=>p.id===sid);if(x&&g.cidade){x.cidade=g.cidade;x.uf=g.uf;x._latCid=x.lat+","+x.lon;save()}})}
   save();editStop._fotosNovas=[];closeSheet("shStop");toast(novo?"Parada salva.":"Parada atualizada.");renderTrip();celebrar();
 });
 function discardNewPhotos(){if(editStop&&editStop._fotosNovas&&editStop._fotosNovas.length){editStop._fotosNovas.forEach(f=>fotoDel(f).catch(()=>{}));editStop._fotosNovas=[]}}
@@ -276,7 +277,7 @@ function openMonSheet(id){
   $("mnDelRow").hidden=!m;armDel($("mnDel"),"Tirar da lista",()=>{DB.monumentos=DB.monumentos.filter(x=>x.id!==editMon.id);save();closeSheet("shMon");toast("Monumento tirado da lista.");render()});
   monLoc();openSheet("shMon");
 }
-function monLoc(){$("mnLoc").textContent=editMon.lat==null?"Sem posição no mapa":editMon.aprox?"Posição aproximada (centro da cidade)":"Posição marcada no lugar";$("mnLoc").className="loc"+(editMon.lat!=null&&!editMon.aprox?" ok":"")}
+function monLoc(){$("mnLoc").textContent=(editMon.sit?editMon.sit+" · ":"")+(editMon.lat==null?"Sem posição no mapa":editMon.aprox?"Posição aproximada (centro da cidade)":"Posição marcada no lugar");$("mnLoc").className="loc"+(editMon.lat!=null&&!editMon.aprox?" ok":"")}
 $("mnGps").onclick=async()=>{$("mnLoc").textContent="Buscando sinal de GPS…";
   try{const p=await gpsAgora();editMon.lat=+p.lat.toFixed(6);editMon.lon=+p.lon.toFixed(6);editMon.aprox=false;$("mnVis").checked=true;if(!$("mnData").value)$("mnData").value=todayISO();monLoc()}catch(e){monLoc();toast(e.message)}};
 $("fMon").addEventListener("submit",e=>{

@@ -108,8 +108,8 @@ function renderGlobalMap(){
       div.innerHTML=`<b>${esc(s.nome||tipo(s.tipo).nome)}</b>${esc(tipo(s.tipo).nome)} · ${esc(v.nome)}<div class="row" style="margin-top:8px"><button class="btn btn-sm" type="button">Abrir viagem</button><a class="btn btn-sm" href="${wazeURL(s.lat,s.lon)}" target="_blank" rel="noopener">Waze</a></div>`;
       div.querySelector("button").onclick=()=>openTrip(v.id);m.bindPopup(div)})});
   let nCk=0;
-  if(gCk)DB.checkins.filter(c=>c.lat!=null&&(gYear==="todos"||(c.data||"").startsWith(gYear))).forEach(async c=>{nCk++;pts.push([c.lat,c.lon]);const u=await fotoURL(c.foto);
-    const m=L.marker([c.lat,c.lon],{icon:photoIcon(u,c.uf)}).addTo(layGlobal);m.bindPopup(`<b>${esc(c.nome||c.cidade||"Check-in")}</b>${esc([c.cidade,c.uf].filter(Boolean).join("/"))} · ${esc(fmtData(c.data))}`)});
+  const ckList=gCk?DB.checkins.filter(c=>c.lat!=null&&(gYear==="todos"||(c.data||"").startsWith(gYear))):[];nCk=ckList.length;ckList.forEach(c=>pts.push([c.lat,c.lon]));
+  ckItems(ckList).then(its=>clusterPhotos(mapGlobal,its));
   let nMon=0;
   if(gRota)DB.monumentos.forEach(m=>{if(m.lat==null)return;nMon++;pts.push([m.lat,m.lon]);
     const mk=L.marker([m.lat,m.lon],{icon:monIcon(m)}).addTo(layGlobal);
@@ -154,8 +154,8 @@ function renderTrip(){
   const ss=sortedStops(t);
   ss.forEach((s,i)=>{if(s.lat==null)return;pts.push([s.lat,s.lon]);
     L.marker([s.lat,s.lon],{icon:stopIcon(s,i+1),title:s.nome||tipo(s.tipo).nome}).addTo(layTrip).on("click",()=>{if(!placing)openStopSheet(s.id)})});
-  const cks=DB.checkins.filter(c=>c.viagemId===t.id&&c.lat!=null);
-  cks.forEach(async c=>{pts.push([c.lat,c.lon]);const u=await fotoURL(c.foto);L.marker([c.lat,c.lon],{icon:photoIcon(u,c.uf)}).addTo(layTrip).on("click",()=>openCkSheet({id:c.id}))});
+  const cks=DB.checkins.filter(c=>c.viagemId===t.id&&c.lat!=null);cks.forEach(c=>pts.push([c.lat,c.lon]));
+  ckItems(cks).then(its=>{its.forEach(i=>i.open=x=>x.length>1?abrirFotosCk(x.map(y=>y.c)):openCkSheet({id:x[0].c.id}));clusterPhotos(mapTrip,its)});
   if(pts.length){const bb=L.latLngBounds(pts);setTimeout(()=>mapTrip.fitBounds(bb,{padding:[28,28],maxZoom:15}),30)}
   renderTripTabs();
   renderTimeline(t,ss);

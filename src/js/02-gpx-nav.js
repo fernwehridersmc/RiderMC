@@ -138,7 +138,24 @@ function drawRoute(layer,segs,color,opts={}){
 function endIcon(start){return L.divIcon({className:"",html:`<div class="endpt${start?" start":""}"></div>`,iconSize:[15,15],iconAnchor:[7,7]})}
 function stopIcon(s,n){const c=tipo(s.tipo).cor;return L.divIcon({className:"",html:`<div class="pin" style="background:${c}"><i>${n}</i></div>`,iconSize:[28,28],iconAnchor:[14,28],popupAnchor:[0,-26]})}
 function monIcon(m){return L.divIcon({className:"",html:`<div class="monpin" style="background:${m.visitado?"#23744F":"#7A827D"}">${m.num??"★"}</div>`,iconSize:[24,24],iconAnchor:[12,12],popupAnchor:[0,-10]})}
-function photoIcon(u,txt){return L.divIcon({className:"",html:u?`<div class="photopin"><img src="${u}" alt=""></div>`:`<div class="photopin noimg">${esc(txt||"✓")}</div>`,iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-20]})}
+function photoIcon(u,txt,n){const c=n>1?`<span class="cnt">${n}</span>`:"";return L.divIcon({className:"",html:u?`<div class="photopin"><img src="${u}" alt="">${c}</div>`:`<div class="photopin noimg">${esc(txt||"✓")}${c}</div>`,iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-20]})}
+/* fotos no mapa de ruas: as que ficariam uma em cima da outra viram um grupo com o número;
+   tocar no grupo aproxima o mapa até elas se separarem */
+function clusterPhotos(map,items){
+  if(map._ckc){map.off("zoomend",map._ckc.draw);map.removeLayer(map._ckc.g)}
+  const g=L.layerGroup().addTo(map);
+  const draw=()=>{g.clearLayers();const cl=[];
+    for(const it of items){const p=map.latLngToLayerPoint([it.lat,it.lon]);const c=cl.find(c=>c.p.distanceTo(p)<46);if(c)c.items.push(it);else cl.push({p,items:[it]})}
+    cl.forEach(c=>{const f=c.items[0];const m=L.marker([f.lat,f.lon],{icon:photoIcon(f.u,f.txt,c.items.length),zIndexOffset:500}).addTo(g);
+      m.on("click",()=>{if(c.items.length>1){const b=L.latLngBounds(c.items.map(i=>[i.lat,i.lon]));
+          if(map.getZoom()>=17||b.getNorthEast().distanceTo(b.getSouthWest())<15)f.open(c.items);else map.fitBounds(b.pad(0.4),{maxZoom:18})}
+        else f.open(c.items)})})};
+  map.on("zoomend",draw);map._ckc={g,draw};draw();return g;
+}
+async function ckItems(list){const out=[];for(const c of list){if(c.lat==null)continue;const u=await fotoURL(c.foto);
+  out.push({lat:c.lat,lon:c.lon,u,txt:c.uf,open:its=>abrirFotosCk(its.map(i=>i.c)),c})}return out}
+function abrirFotosCk(cs){const fs=cs.filter(c=>c.foto);if(fs.length){Promise.all(fs.map(c=>fotoURL(c.foto))).then(us=>openViewerList(fs.map((c,i)=>({u:us[i],cap:legendaCk(c)})).filter(x=>x.u),0))}else openCkSheet({id:cs[0].id})}
+function legendaCk(c){return[c.nome||"",[c.cidade,c.uf].filter(Boolean).join("/"),fmtData(c.data)].filter(Boolean).join(" · ")}
 function wazeURL(lat,lon){return`https://waze.com/ul?ll=${lat},${lon}&navigate=yes`}
 function gmapsURL(lat,lon){return`https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}
 

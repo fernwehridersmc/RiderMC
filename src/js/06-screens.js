@@ -43,7 +43,7 @@ function renderMais(){
     ["resumo","chart","Resumo do ano","Km, gastos e recordes"],
     ["gastos","wallet","Gastos","Todos os lançamentos"],
     ["favoritos","star","Favoritos","Lugares que valem voltar"],
-    ["galeria","gallery","Galeria","Todas as fotos"],
+    ["galeria","gallery","Álbum de fotos","Fotos com dia e cidade"],
     ["posts","post","Postagens",DB.posts.length?`${pp} postadas · ${DB.posts.length-pp} na fila`:"Instagram e Estrada X"],
     ["docs","doc","Documentos",dv?`${plural(dv,"vencendo","vencendo")}`:"CNH, CRLV, seguro, IPVA",dv?"warn":""],
     ["sos","sos","Emergência","Ficha pra socorrista"],
@@ -111,7 +111,7 @@ function renderRota(){
   if(rbFilt==="faltam")list=ms.filter(m=>!m.visitado);
   if(rbFilt==="visitados")list=ms.filter(m=>m.visitado);
   if(rbFilt==="perto")list=ms.filter(m=>!m.visitado&&m.lat!=null).sort((a,b)=>hav(casa(),[a.lat,a.lon])-hav(casa(),[b.lat,b.lon]));
-  $("rbList").innerHTML=list.length?list.map(m=>`<button type="button" class="stamp${m.visitado?" ok":""}" data-mon="${m.id}" aria-label="${esc(monLabel(m))}${m.visitado?", carimbado":""}"><b>${m.num??"★"}</b><span>${esc(m.cidade)}${m.uf?"/"+esc(m.uf):""}</span>${m.visitado&&m.data?`<em>${fmtData(m.data).slice(0,5)}</em>`:rbFilt==="perto"&&m.lat!=null?`<em>${fmtKm(hav(casa(),[m.lat,m.lon]))} km</em>`:""}</button>`).join("")
+  $("rbList").innerHTML=list.length?list.map(m=>`<button type="button" class="stamp${m.visitado?" ok":""}" data-mon="${m.id}" aria-label="${esc(monLabel(m))}${m.visitado?", carimbado":""}"><b>${m.num??"★"}</b><span>${esc(m.cidade)}${m.uf?"/"+esc(m.uf):""}</span>${m.visitado&&m.data?`<em>${fmtData(m.data).slice(0,5)}</em>`:m.sit&&/constru/i.test(m.sit)?`<em>em obra</em>`:rbFilt==="perto"&&m.lat!=null?`<em>${fmtKm(hav(casa(),[m.lat,m.lon]))} km</em>`:""}</button>`).join("")
     :`<div class="empty" style="grid-column:1/-1"><b>${rbFilt==="visitados"?"Nenhum carimbo ainda":"Nada aqui"}</b>${rbFilt==="visitados"?'Toque num monumento pra marcar a visita, ou crie uma parada do tipo "Monumento".':""}</div>`;
   $("rbList").querySelectorAll("[data-mon]").forEach(b=>b.onclick=()=>openMonSheet(b.dataset.mon));
 }
@@ -131,18 +131,46 @@ function renderFav(){
   $("favList").querySelectorAll("[data-ftrip]").forEach(b=>b.onclick=()=>openTrip(b.dataset.ftrip));
 }
 
-/* ================= galeria ================= */
+/* ================= álbum de fotos ================= */
 let galTrip="",galTipo="todos";
-function renderGaleria(){
+function albumItens(){
+  const out=[];
+  reais().forEach(v=>{(v.paradas||[]).forEach(s=>(s.fotos||[]).forEach(f=>out.push({f,data:s.data||v.inicio||"",hora:s.hora||"",cidade:s.cidade||"",uf:s.uf||"",nome:s.nome||tipo(s.tipo).nome,tipo:s.tipo,v,ref:s})));
+    DB.checkins.filter(c=>c.viagemId===v.id&&c.foto).forEach(c=>out.push({f:c.foto,data:c.data,hora:c.hora||"",cidade:c.cidade,uf:c.uf,nome:c.nome||"Check-in",tipo:"checkin",v,ref:c}))});
+  DB.checkins.filter(c=>c.foto&&!(c.viagemId&&DB.viagens.some(v=>v.id===c.viagemId))).forEach(c=>out.push({f:c.foto,data:c.data,hora:c.hora||"",cidade:c.cidade,uf:c.uf,nome:c.nome||"Check-in",tipo:"checkin",v:null,ref:c}));
+  return out;
+}
+async function renderGaleria(){
   const vs=reais().sort(sortTrips);
   $("galTrip").innerHTML=`<option value="">Todas as viagens</option>`+vs.map(v=>`<option value="${v.id}"${v.id===galTrip?" selected":""}>${esc(v.nome)}</option>`).join("");
-  $("galTipo").innerHTML=[["todos","Todos"],["checkin","Check-ins"],...TIPOS.map(t=>[t.id,t.nome])].map(([id,n])=>`<button type="button" class="chip" aria-pressed="${galTipo===id}" data-gt="${id}">${n}</button>`).join("");
+  $("galTipo").innerHTML=[["todos","Todas"],["checkin","Check-ins"],...TIPOS.map(t=>[t.id,t.nome])].map(([id,n])=>`<button type="button" class="chip" aria-pressed="${galTipo===id}" data-gt="${id}">${n}</button>`).join("");
   $("galTipo").querySelectorAll("[data-gt]").forEach(b=>b.onclick=()=>{galTipo=b.dataset.gt;renderGaleria()});
-  let items=vs.filter(v=>!galTrip||v.id===galTrip).flatMap(fotosDaViagem);
-  if(!galTrip)DB.checkins.filter(c=>c.foto&&!c.viagemId).forEach(c=>items.push({f:c.foto,cap:c.nome||c.cidade||"Check-in",tipo:"checkin"}));
-  items=items.filter(x=>galTipo==="todos"||x.tipo===galTipo);
+  const items=albumItens().filter(x=>(!galTrip||(x.v&&x.v.id===galTrip))&&(galTipo==="todos"||x.tipo===galTipo))
+    .sort((a,b)=>((b.data||"")+(b.hora||"")).localeCompare((a.data||"")+(a.hora||"")));
   $("galCount").textContent=plural(items.length,"foto","fotos");
-  if(items.length)fillGrid($("galGrid"),items);else $("galGrid").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>Nenhuma foto</b>As fotos das paradas e dos check-ins aparecem aqui.</div>`;
+  if(!items.length){$("album").innerHTML=`<div class="empty"><b>Nenhuma foto</b>As fotos das paradas e dos check-ins aparecem aqui, com o dia e a cidade.</div>`;return}
+  /* agrupa por viagem, na ordem das datas */
+  const grupos=[];items.forEach(x=>{const k=x.v?x.v.id:"sem";let g=grupos.find(g=>g.k===k);if(!g){g={k,v:x.v,its:[]};grupos.push(g)}g.its.push(x)});
+  const urls=await Promise.all(items.map(x=>fotoURL(x.f)));const uMap=new Map(items.map((x,i)=>[x,urls[i]]));
+  const lista=[];
+  $("album").innerHTML=grupos.map(g=>`<div class="albhead"><b>${esc(g.v?g.v.nome:"Fora de viagem")}</b><span>${g.v?esc(fmtPeriodo(g.v.inicio,g.v.fim))+" · ":""}${plural(g.its.length,"foto","fotos")}</span></div>
+    <div class="album">${g.its.map(x=>{const u=uMap.get(x);if(!u)return"";const i=lista.push({u,cap:legenda(x),x})-1;
+      return`<button type="button" class="foto" data-fi="${i}"><span class="im"><img src="${u}" alt="" loading="lazy"></span><span class="cap2"><b>${esc(fmtData(x.data))}</b><span data-cid="${i}">${esc(cidadeTxt(x)||"…")}</span><small>${esc(x.nome)}</small></span></button>`}).join("")}</div>`).join("");
+  $("album").querySelectorAll("[data-fi]").forEach(b=>b.onclick=()=>openViewerList(lista,+b.dataset.fi));
+  resolverCidades(lista);
+}
+function cidadeTxt(x){return[x.cidade,x.uf&&x.uf!=="EX"?x.uf:""].filter(Boolean).join(" - ")}
+function legenda(x){return[fmtData(x.data),cidadeTxt(x),x.nome].filter(Boolean).join(" · ")}
+/* paradas antigas não têm cidade: descobre pela posição (precisa de internet), uma por segundo, e guarda */
+let resolvendo=false;
+async function resolverCidades(lista){
+  if(resolvendo)return;resolvendo=true;
+  try{for(const it of lista){const x=it.x,r=x.ref;if(x.cidade||!r||r.lat==null){if(!cidadeTxt(x)){const el=document.querySelector(`[data-cid="${lista.indexOf(it)}"]`);if(el)el.textContent=r&&r.lat!=null?ufNome(ufDe(r.lat,r.lon)):"Sem local"}continue}
+      const g=await nomeDoLugar(r.lat,r.lon);
+      if(g.cidade){r.cidade=g.cidade;r.uf=g.uf||ufDe(r.lat,r.lon);x.cidade=r.cidade;x.uf=r.uf;save()}else{x.uf=x.uf||ufDe(r.lat,r.lon)}
+      it.cap=legenda(x);const el=document.querySelector(`[data-cid="${lista.indexOf(it)}"]`);if(el)el.textContent=cidadeTxt(x)||"Sem internet";
+      if(screen!=="galeria")break;await new Promise(z=>setTimeout(z,1100))}}
+  finally{resolvendo=false}
 }
 $("galTrip").addEventListener("change",()=>{galTrip=$("galTrip").value;renderGaleria()});
 
