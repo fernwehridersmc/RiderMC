@@ -848,6 +848,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .map.full{height:calc(100vh - 300px);min-height:380px}
 .leaflet-container{font-family:var(--body);background:var(--surface-2)}
 .leaflet-control-attribution{font-size:10px}
+.mapdark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .leaflet-popup-content{font-family:var(--body);font-size:14px;margin:12px 14px}
 .leaflet-popup-content b{display:block;font-size:15px}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--surface);color:var(--fg)}
@@ -1501,7 +1502,7 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
     </div>
     <div class="card flat section"><b>Espaço usado</b><div class="meter" aria-hidden="true"><i id="useBar" style="width:0%"></i></div><span class="note" id="useTxt">Calculando…</span></div>
     <div class="card flat section"><b>Último backup</b><span class="note" id="lastBackup">Nunca</span></div>
-    <p class="note">Mapas: © colaboradores do OpenStreetMap, © CARTO. O mapa de ruas precisa de internet; o resto funciona offline. Áreas já vistas ficam guardadas pra quando faltar sinal.</p>
+    <p class="note">Mapas: © colaboradores do OpenStreetMap. O mapa de ruas precisa de internet; o resto funciona offline. Áreas já vistas ficam guardadas pra quando faltar sinal.</p>
     <p class="note" id="verTxt"></p>
   </section>
 </main>
@@ -2229,21 +2230,14 @@ $("vBack").onclick=()=>go("viagens");
 
 /* ================= mapas ================= */
 function darkUI(){const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
-const TILES={
-  light:{url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",sub:"abcd"},
-  dark:{url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",sub:"abcd"},
-  osm:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",sub:"abc"}
-};
-const ATTR='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
-const tileLayers=[];
+/* mapa de ruas: OpenStreetMap (grátis, sem chave). No tema escuro o próprio app escurece o mapa (filtro no CSS). */
+const TILE_URL="https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTR='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 function mkMap(el,view){
   const m=L.map(el,{zoomControl:true,attributionControl:true});
-  const k=darkUI()?"dark":"light";let errs=0;
-  const lay=L.tileLayer(TILES[k].url,{maxZoom:19,subdomains:TILES[k].sub,attribution:ATTR,detectRetina:false});
-  lay.on("tileerror",()=>{if(++errs===6&&lay._url!==TILES.osm.url){lay.options.subdomains=TILES.osm.sub;lay.setUrl(TILES.osm.url)}});
-  lay.addTo(m);tileLayers.push(lay);
+  L.tileLayer(TILE_URL,{maxZoom:19,attribution:ATTR}).addTo(m);
   m.setView(view||casa(),8);return m}
-function retileMaps(){const k=darkUI()?"dark":"light";tileLayers.forEach(l=>{if(l._url!==TILES.osm.url){l.options.subdomains=TILES[k].sub;l.setUrl(TILES[k].url)}})}
+function retileMaps(){document.documentElement.classList.toggle("mapdark",darkUI())}
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{retileMaps();if(screen==="inicio")renderHome()});
 function drawRoute(layer,segs,color,opts={}){
   const w=opts.w||5,lines=[];
@@ -3780,7 +3774,7 @@ async function renderBackup(){
 /* ================= partida ================= */
 (async()=>{
   await idbOpen();
-  await load();aplicarTema();
+  await load();aplicarTema();retileMaps();
   await recLoad();
   go("inicio");
   if(REC&&REC.ativo&&NATIVE){await autoResume();if(screen==="inicio")renderHome()}

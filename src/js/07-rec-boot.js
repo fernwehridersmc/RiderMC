@@ -213,7 +213,7 @@ async function renderBackup(){
 /* ================= partida ================= */
 (async()=>{
   await idbOpen();
-  await load();aplicarTema();
+  await load();aplicarTema();retileMaps();
   await recLoad();
   go("inicio");
   if(REC&&REC.ativo&&NATIVE){await autoResume();if(screen==="inicio")renderHome()}

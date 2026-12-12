@@ -1,8 +1,8 @@
 // Fernweh Viagens — service worker: deixa o app abrir sem internet
 // e guarda os pedaços de mapa já vistos para quando faltar sinal na estrada.
-const VERSAO = "v8";
+const VERSAO = "v9";
 const APP = "app-" + VERSAO;
-const TILES = "tiles-v2";
+const TILES = "tiles-v3";
 const FONTES = "fontes-v1";
 const MAX_TILES = 3000;
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/logo-160.webp", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/fonts/archivo.woff2", "./assets/fonts/plexmono-500.woff2", "./assets/fonts/plexmono-700.woff2"];
@@ -14,7 +14,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => (k.startsWith("app-") && k !== APP) || k === "tiles-v1" || k === "fontes-v1").map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => (k.startsWith("app-") && k !== APP) || k === "tiles-v1" || k === "tiles-v2" || k === "fontes-v1").map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -49,7 +49,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
 
   // Mapa: usa o que já tem guardado, senão busca e guarda
-  if (url.hostname.endsWith("tile.openstreetmap.org") || url.hostname.endsWith("basemaps.cartocdn.com")) {
+  if (url.hostname.endsWith("tile.openstreetmap.org")) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

@@ -168,6 +168,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .map.full{height:calc(100vh - 300px);min-height:380px}
 .leaflet-container{font-family:var(--body);background:var(--surface-2)}
 .leaflet-control-attribution{font-size:10px}
+.mapdark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .leaflet-popup-content{font-family:var(--body);font-size:14px;margin:12px 14px}
 .leaflet-popup-content b{display:block;font-size:15px}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--surface);color:var(--fg)}
