@@ -74,10 +74,10 @@ jobs:
       - name: Publicar em Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v1.${{ github.run_number }}
-          name: Diário Fernweh 1.${{ github.run_number }}
+          tag_name: app-v2.${{ github.run_number }}
+          name: Fernweh Viagens 2.${{ github.run_number }}
           body: |
-            App Android do Diário de Estrada.
+            App Android do Fernweh Viagens.
             Instale o arquivo diario-fernweh.apk no celular (pode ser por cima da versão anterior).
           files: dist/diario-fernweh.apk
           make_latest: true

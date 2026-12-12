@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fernweh Viagens</title>
+<meta name="description" content="Diário de viagens de moto do casal Fernweh Riders (P&amp;D): rotas, paradas, check-ins, gastos, moto e conteúdo.">
+<meta name="theme-color" content="#0D1416">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fernweh Viagens">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/*@LEAFLET_CSS@*/
+</style>
+<style>
+/*@CSS@*/
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10v10h14V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 19h7a4 4 0 0 0 0-8H10a4 4 0 0 1 0-8h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor"/></symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h5l4.5 7.5M14 9l-1.5-3H10M9 9l3 7.5h6.5"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></g></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></g></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M7 7h4"/></g></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></g></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></g></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></g></symbol>
+    <symbol id="i-stamp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5" stroke-dasharray="2 2"/></g></symbol>
+    <symbol id="i-sos" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M12 8v6M9 11h6"/></g></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></g></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-2-2 1.7-1.7a4 4 0 0 0-5-5L6 10.6 3 7.6 6.6 4l3 3 1.7-1.7a4 4 0 0 0 3.4 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-gallery" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></g></symbol>
+    <symbol id="i-post" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></g></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></g></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 20l1.4-4A8 8 0 1 1 8.5 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></g></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="in">
+    <button type="button" class="brand" data-go="inicio" aria-label="Fernweh Viagens, ir para o início">
+      <img src="assets/logo-160.webp" alt="" width="38" height="38">
+      <span><b>Fernweh</b><small>Viagens</small></span>
+    </button>
+    <span class="grow"></span>
+    <button type="button" class="recpill" id="recPill" hidden aria-label="Gravando viagem: abrir o painel"><span class="recdot live"></span><span id="recPillTxt">REC</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- ======================= INÍCIO ======================= -->
+  <section class="screen" id="scr-inicio" aria-label="Início">
+    <div id="heroBox"></div>
+    <div class="quick">
+      <button class="btn" type="button" id="qCheckin"><svg width="24" height="24"><use href="#i-flag"/></svg>Check-in</button>
+      <button class="btn" type="button" id="qFuel"><svg width="24" height="24"><use href="#i-fuel"/></svg>Abastecer</button>
+      <button class="btn" type="button" id="qGasto"><svg width="24" height="24"><use href="#i-wallet"/></svg>Gasto</button>
+      <label class="btn file-btn" for="gpxQuick"><svg width="24" height="24"><use href="#i-upload"/></svg>GPX<input id="gpxQuick" type="file" multiple></label>
+    </div>
+    <div class="list" id="homeAlerts"></div>
+    <div class="list" id="homeNext"></div>
+    <div class="between"><h2>Últimas viagens</h2><button class="btn btn-sm btn-ghost" type="button" data-go="viagens">Ver todas</button></div>
+    <div class="list" id="recent"></div>
+    <div class="list" id="homeCards"></div>
+  </section>
+
+  <!-- ======================= VIAGENS ======================= -->
+  <section class="screen" id="scr-viagens" hidden aria-labelledby="t-viagens">
+    <div class="between"><h3 id="t-viagens">Viagens</h3><button class="btn btn-ember btn-sm" type="button" id="btnNovo"><svg width="18" height="18"><use href="#i-plus"/></svg>Nova</button></div>
+    <div class="seg" role="tablist" aria-label="Ver como">
+      <button type="button" role="tab" id="vwLista" aria-selected="true">Lista</button>
+      <button type="button" role="tab" id="vwMapa" aria-selected="false">Mapa</button>
+    </div>
+    <div class="section" id="vwListBox">
+      <input type="search" id="tripSearch" placeholder="Buscar viagem, parada ou cidade…" aria-label="Buscar viagem">
+      <div class="list" id="allTrips"></div>
+    </div>
+    <div class="section" id="vwMapBox" hidden>
+      <div class="chips scroll" id="mapYears" role="group" aria-label="Filtrar por ano"></div>
+      <div class="chips scroll" id="mapTypes" role="group" aria-label="Filtrar paradas por tipo"></div>
+      <div class="chips scroll" id="mapLayers" role="group" aria-label="Camadas extras"></div>
+      <div class="map full" id="mapGlobal" role="region" aria-label="Mapa com todas as rotas e paradas"></div>
+      <p class="note" id="mapCount"></p>
+    </div>
+  </section>
+
+  <!-- ======================= VIAGEM ======================= -->
+  <section class="screen" id="scr-viagem" hidden aria-labelledby="vNome">
+    <div class="between">
+      <button class="back" type="button" id="vBack"><svg width="20" height="20"><use href="#i-back"/></svg>Viagens</button>
+      <button class="btn btn-sm" type="button" id="btnEditTrip"><svg width="16" height="16"><use href="#i-edit"/></svg>Editar</button>
+    </div>
+    <div id="vCover"></div>
+    <div class="map-wrap">
+      <div class="map tall" id="mapTrip" role="region" aria-label="Mapa da viagem"></div>
+      <div class="map-banner" id="placeBanner" hidden><span id="placeTxt">Toque no mapa onde vocês pararam</span><button class="btn btn-sm" type="button" id="placeCancel">Cancelar</button></div>
+    </div>
+    <div class="seg" role="tablist" aria-label="Partes da viagem" id="vSeg"></div>
+
+    <div id="vt-diario" class="section" hidden>
+      <div class="row">
+        <button class="btn btn-ember grow" type="button" id="btnStop"><svg width="20" height="20"><use href="#i-pin"/></svg>Nova parada</button>
+        <button class="btn grow" type="button" id="btnTripCheckin"><svg width="20" height="20"><use href="#i-flag"/></svg>Check-in</button>
+      </div>
+      <div id="timeline"></div>
+    </div>
+
+    <div id="vt-gastos" class="section" hidden>
+      <div class="row">
+        <button class="btn btn-ember grow" type="button" id="vAddGasto">Lançar gasto</button>
+        <button class="btn grow" type="button" id="vAddFuel">Abastecimento</button>
+      </div>
+      <div class="card flat section" id="vGastoCats"></div>
+      <div class="list" id="vGastoList"></div>
+    </div>
+
+    <div id="vt-numeros" class="section" hidden>
+      <div class="stats" id="vEst"></div>
+      <div class="card flat section" id="vDiasBox"><h2>Km por dia</h2><div id="vDiasList"></div></div>
+      <div class="card flat section" id="vProfBox"><h2>Perfil de altitude</h2><div id="vProf"></div></div>
+      <p class="note" id="vEstNote"></p>
+      <div class="card flat section"><h2>Notas da viagem</h2><div class="obs" id="vNotas"></div></div>
+      <div class="row">
+        <label class="btn file-btn grow" for="gpxAdd">+ GPX de outro dia<input id="gpxAdd" type="file" multiple></label>
+        <button class="btn grow" type="button" id="gpxExport">Exportar GPX</button>
+      </div>
+    </div>
+
+    <div id="vt-midia" class="section" hidden>
+      <button class="btn btn-ember" type="button" id="artOpen"><svg width="20" height="20"><use href="#i-share"/></svg>Criar imagem pra postar</button>
+      <div class="section"><h2>Fotos</h2><div class="grid" id="mdFotos"></div></div>
+      <div class="section">
+        <div class="between"><h2>Vídeos</h2><button class="btn btn-sm" type="button" id="vidAdd">+ Vídeo</button></div>
+        <div class="list" id="vidList"></div>
+        <p class="note">Vídeo 360 da GoPro Max: suba no YouTube como "não listado" e cole o link. O app do YouTube tem o modo de óculos VR pro Shinecon.</p>
+      </div>
+      <div class="section">
+        <div class="between"><h2>Postagens</h2><button class="btn btn-sm" type="button" id="tripPostAdd">+ Postagem</button></div>
+        <div class="list" id="tripPosts"></div>
+      </div>
+    </div>
+
+    <div id="vt-roteiro" class="section" hidden>
+      <p class="note">Monte o roteiro na ordem da viagem. O app mostra a previsão do tempo (até 16 dias antes) e avisa os trechos maiores que a autonomia da moto.</p>
+      <div class="list" id="destList"></div>
+      <div class="row">
+        <button class="btn grow" type="button" id="destAdd">+ Destino no mapa</button>
+        <button class="btn grow" type="button" id="destMon">+ Monumento</button>
+      </div>
+      <a class="btn" id="gmapsLink" href="#" target="_blank" rel="noopener">Abrir o roteiro no Google Maps</a>
+      <div class="list" id="planAlerts"></div>
+      <div class="card section">
+        <b>A viagem começou?</b>
+        <p class="note">Vira viagem de verdade: aí dá pra gravar, marcar paradas e lançar gastos. Roteiro e listas ficam guardados.</p>
+        <button class="btn btn-ember" type="button" id="planStart">Começar viagem</button>
+      </div>
+    </div>
+
+    <div id="vt-bagagem" class="section" hidden>
+      <div class="between"><h2>Revisão da moto</h2><span class="note" id="motoChkProg"></span></div>
+      <div class="list" id="motoChkList"></div>
+      <div class="between" style="margin-top:8px"><h2>Bagagem</h2><span class="note" id="bagProg"></span></div>
+      <div class="list" id="bagList"></div>
+      <form class="row" id="bagForm"><input type="text" id="bagNew" placeholder="Adicionar item…" aria-label="Novo item da bagagem" style="flex:1;min-width:0"><button class="btn" type="submit">Adicionar</button></form>
+      <button class="btn btn-sm btn-ghost" type="button" id="bagReset">Desmarcar tudo</button>
+    </div>
+  </section>
+
+  <!-- ======================= GRAVAR ======================= -->
+  <section class="screen" id="scr-gravar" hidden aria-label="Gravar viagem">
+    <div id="recIdle" class="section">
+      <div class="dash">
+        <div class="head"><span class="recdot" style="color:#FF8A62"></span><span>PAINEL DE BORDO</span></div>
+        <div class="speed"><b>0</b><span>KM/H</span></div>
+        <div class="gps" id="recIdleTxt">Toque em Iniciar quando subir na moto. Dá pra apagar a tela, abrir o Waze e seguir viagem: o app grava sozinho.</div>
+      </div>
+      <button class="btn btn-ember" type="button" id="recStartBtn" style="min-height:64px;font-size:18px"><span class="recdot"></span>Iniciar gravação</button>
+      <div class="card flat section" id="recTips">
+        <b>Pra gravar sem falhar</b>
+        <p class="note">Configurações do celular → Apps → Fernweh Viagens → Bateria → <b>Sem restrições</b>. Na localização, escolha <b>Permitir o tempo todo</b> ou <b>Durante o uso</b>.</p>
+      </div>
+      <div class="card flat section" id="apkBox" hidden>
+        <b>A gravação funciona no app Android</b>
+        <p class="note">Pelo navegador, o celular para o GPS quando a tela apaga. O app grava com a tela apagada. O app e este site guardam os dados separados: use o backup pra levar tudo pra lá.</p>
+        <a class="btn btn-ember" href="https://github.com/fernwehridersmc/RiderMC/releases/latest/download/diario-fernweh.apk" target="_blank" rel="noopener">Baixar o app Android</a>
+      </div>
+    </div>
+    <div id="recOn" class="section" hidden>
+      <div class="dash">
+        <div class="head"><span class="recdot live" style="color:#FF6A3D"></span><span class="live">GRAVANDO</span><span class="grow" style="flex:1"></span><span id="recTime">0:00</span></div>
+        <div class="speed"><b id="recVel">0</b><span>KM/H</span></div>
+        <div class="gauges">
+          <div><b id="recKm">0</b><span>km</span></div>
+          <div><b id="recAuto">–</b><span>desde o posto</span></div>
+          <div><b id="recNStops">0</b><span>paradas</span></div>
+        </div>
+        <div class="map" id="mapRec" role="region" aria-label="Trajeto sendo gravado"></div>
+        <div class="gps" id="recGps">Esperando sinal do GPS…</div>
+      </div>
+      <div class="typegrid" id="recTypes" hidden role="group" aria-label="Tipo da parada rápida"></div>
+      <div class="dashbtns">
+        <button class="btn" type="button" id="recStopBtn"><svg width="22" height="22"><use href="#i-pin"/></svg>Parada</button>
+        <button class="btn" type="button" id="recFuelBtn"><svg width="22" height="22"><use href="#i-fuel"/></svg>Abasteci</button>
+        <button class="btn" type="button" id="recCheckinBtn"><svg width="22" height="22"><use href="#i-flag"/></svg>Check-in</button>
+        <button class="btn" type="button" id="recAvisarBtn"><svg width="22" height="22"><use href="#i-msg"/></svg>Avisar família</button>
+      </div>
+      <button class="btn btn-ember" type="button" id="recEndBtn" style="min-height:58px">Finalizar viagem</button>
+      <button class="btn btn-sm btn-ghost" type="button" id="recDiscard">Descartar gravação</button>
+    </div>
+    <div id="recLost" class="section" hidden>
+      <div class="card section">
+        <h3>A gravação foi interrompida</h3>
+        <p class="note" id="recLostTxt"></p>
+        <button class="btn btn-ember" type="button" id="recResume">Continuar gravando</button>
+        <button class="btn" type="button" id="recFinishLost">Finalizar com o que foi gravado</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= MOTO ======================= -->
+  <section class="screen" id="scr-moto" hidden aria-labelledby="mNome">
+    <div class="card section">
+      <div class="between">
+        <div><div class="eyebrow">Nossa moto</div><h3 id="mNome">Master Ride</h3></div>
+        <button class="btn btn-sm" type="button" id="mEdit">Editar</button>
+      </div>
+      <div class="stats" id="mStats"></div>
+      <button class="btn" type="button" id="mOdoBtn">Atualizar odômetro</button>
+    </div>
+    <div class="list" id="mAlerts"></div>
+    <div class="section">
+      <div class="between"><h2>Manutenção</h2><button class="btn btn-sm" type="button" id="mNewItem">+ Item</button></div>
+      <div class="list" id="mItems"></div>
+      <button class="btn btn-ember" type="button" id="mService"><svg width="20" height="20"><use href="#i-wrench"/></svg>Registrar serviço feito</button>
+    </div>
+    <div class="section">
+      <h2>Consumo</h2>
+      <div class="card flat" id="mChartBox"></div>
+    </div>
+    <div class="section">
+      <div class="between"><h2>Abastecimentos</h2><button class="btn btn-sm btn-ember" type="button" id="mFuel">+ Abastecer</button></div>
+      <div class="list" id="mFuels"></div>
+    </div>
+  </section>
+
+  <!-- ======================= MAIS ======================= -->
+  <section class="screen" id="scr-mais" hidden aria-labelledby="t-mais">
+    <h3 id="t-mais">Mais</h3>
+    <div class="menu" id="maisMenu"></div>
+  </section>
+
+  <!-- ======================= CHECK-INS ======================= -->
+  <section class="screen" id="scr-checkins" hidden aria-labelledby="t-ck">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <div class="between"><h3 id="t-ck">Nosso Brasil</h3><button class="btn btn-ember btn-sm" type="button" id="ckAdd"><svg width="18" height="18"><use href="#i-flag"/></svg>Check-in</button></div>
+    <div class="brwrap" id="brBox"></div>
+    <div class="row">
+      <button class="btn grow" type="button" id="ckShare"><svg width="18" height="18"><use href="#i-share"/></svg>Imagem pra postar</button>
+      <button class="btn grow" type="button" id="ckMapReal"><svg width="18" height="18"><use href="#i-map"/></svg>Ver no mapa de ruas</button>
+    </div>
+    <div class="chips scroll" id="ckUfs"></div>
+    <div class="list" id="ckList"></div>
+    <canvas id="ckCanvas" width="1080" height="1350" hidden></canvas>
+  </section>
+
+  <!-- ======================= RESUMO ======================= -->
+  <section class="screen" id="scr-resumo" hidden aria-labelledby="t-resumo">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-resumo">Resumo do ano</h3>
+    <div class="chips scroll" id="resYears" role="group" aria-label="Escolher ano"></div>
+    <div class="stats s4" id="resStats"></div>
+    <div class="card flat section"><h2>Km por mês</h2><div id="rMonths"></div></div>
+    <div class="card flat section"><h2>Gasto por categoria</h2><div id="rCats" class="section"></div></div>
+    <div class="card flat section"><h2>Custo real da moto no ano</h2><div id="rCusto"></div></div>
+    <div class="card flat"><h2>Recordes</h2><div id="rRecs"></div></div>
+    <button class="btn" type="button" id="rMap">Ver as rotas do ano no mapa</button>
+  </section>
+
+  <!-- ======================= GASTOS ======================= -->
+  <section class="screen" id="scr-gastos" hidden aria-labelledby="t-gastos">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <div class="between"><h3 id="t-gastos">Gastos</h3><button class="btn btn-sm btn-ember" type="button" id="gAdd">+ Gasto</button></div>
+    <div class="chips scroll" id="gYears" role="group" aria-label="Filtrar por ano"></div>
+    <div class="card flat between"><span class="note">Total no período</span><b class="num" id="gTotal">R$ 0</b></div>
+    <div class="list" id="gList"></div>
+  </section>
+
+  <!-- ======================= PASSAPORTE ROTA BIKER ======================= -->
+  <section class="screen" id="scr-rota" hidden aria-labelledby="t-rota">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-rota">Passaporte Rota Biker</h3>
+    <div class="card flat section">
+      <div class="between"><b id="rbProg">0 de 0</b><span class="num" id="rbPct">0%</span></div>
+      <div class="prog" aria-hidden="true"><i id="rbBar" style="width:0%"></i></div>
+      <p class="note">Lista montada a partir da relação pública dos Monumentos Bikers (o Paraná oficializou 7 deles na Lei 23.472/2026). Os nomes mudam de vez em quando: confira no passaporte e edite. Antes da visita, a posição é o centro da cidade.</p>
+    </div>
+    <div class="chips scroll" id="rbFilter" role="group" aria-label="Filtrar monumentos"></div>
+    <div class="passport" id="rbList"></div>
+    <div class="row">
+      <button class="btn grow" type="button" id="rbAdd">+ Monumento</button>
+      <button class="btn grow" type="button" id="rbMap">Ver no mapa</button>
+    </div>
+  </section>
+
+  <!-- ======================= CONQUISTAS ======================= -->
+  <section class="screen" id="scr-conquistas" hidden aria-labelledby="t-conq">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-conq">Conquistas</h3>
+    <p class="note" id="conqProg"></p>
+    <div class="patches" id="conqList"></div>
+  </section>
+
+  <!-- ======================= FAVORITOS ======================= -->
+  <section class="screen" id="scr-favoritos" hidden aria-labelledby="t-fav">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-fav">Lugares favoritos</h3>
+    <p class="note">Toda parada marcada com "Vale voltar", com o Waze a um toque.</p>
+    <div class="chips scroll" id="favFilter" role="group" aria-label="Filtrar por tipo"></div>
+    <div class="list" id="favList"></div>
+  </section>
+
+  <!-- ======================= GALERIA ======================= -->
+  <section class="screen" id="scr-galeria" hidden aria-labelledby="t-gal">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-gal">Galeria</h3>
+    <select id="galTrip" aria-label="Filtrar por viagem"></select>
+    <div class="chips scroll" id="galTipo" role="group" aria-label="Filtrar por tipo"></div>
+    <p class="note" id="galCount"></p>
+    <div class="grid" id="galGrid"></div>
+  </section>
+
+  <!-- ======================= POSTAGENS ======================= -->
+  <section class="screen" id="scr-posts" hidden aria-labelledby="t-posts">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <div class="between"><h3 id="t-posts">Postagens</h3><button class="btn btn-sm btn-ember" type="button" id="postAdd">+ Postagem</button></div>
+    <div class="stats s4" id="postStats"></div>
+    <div class="chips scroll" id="postStatus" role="group" aria-label="Filtrar por situação"></div>
+    <div class="chips scroll" id="postRede" role="group" aria-label="Filtrar por rede"></div>
+    <div class="list" id="postList"></div>
+    <div class="section" id="postIdeasBox"><h2>Ainda sem post</h2><p class="note">Favoritos, monumentos e check-ins que ainda não viraram conteúdo.</p><div class="list" id="postIdeas"></div></div>
+  </section>
+
+  <!-- ======================= IMAGEM PRA POSTAR ======================= -->
+  <section class="screen" id="scr-arte" hidden aria-labelledby="t-arte">
+    <button class="back" type="button" id="artBack"><svg width="20" height="20"><use href="#i-back"/></svg>Viagem</button>
+    <h3 id="t-arte">Imagem pra postar</h3>
+    <div class="chips" id="artFmt" role="group" aria-label="Formato"></div>
+    <div class="section" style="gap:6px"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
+    <div class="chips" id="artOpts" role="group" aria-label="O que mostrar"></div>
+    <div class="artwrap"><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
+    <div class="row">
+      <button class="btn btn-ember grow" type="button" id="artShare">Compartilhar</button>
+      <button class="btn grow" type="button" id="artSave">Salvar imagem</button>
+    </div>
+  </section>
+
+  <!-- ======================= DOCUMENTOS ======================= -->
+  <section class="screen" id="scr-docs" hidden aria-labelledby="t-docs">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <div class="between"><h3 id="t-docs">Documentos</h3><button class="btn btn-sm btn-ember" type="button" id="docAdd">+ Documento</button></div>
+    <p class="note">CNH, licenciamento, seguro, IPVA… O app avisa 30 dias antes de vencer e se vencer durante uma viagem planejada.</p>
+    <div class="list" id="docList"></div>
+  </section>
+
+  <!-- ======================= EMERGÊNCIA ======================= -->
+  <section class="screen" id="scr-sos" hidden aria-labelledby="t-sos">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <div class="between"><h3 id="t-sos">Emergência</h3><button class="btn btn-sm" type="button" id="pesAdd">+ Pessoa</button></div>
+    <p class="note">Ficha pra mostrar a um socorrista. Fica só no celular. Mostre esta tela se precisar.</p>
+    <div class="list" id="sosList"></div>
+    <div class="card flat section">
+      <b>Números úteis</b>
+      <div class="row"><a class="btn grow" href="tel:192">SAMU 192</a><a class="btn grow" href="tel:193">Bombeiros 193</a><a class="btn grow" href="tel:191">PRF 191</a></div>
+    </div>
+  </section>
+
+  <!-- ======================= REVISAR DADOS ======================= -->
+  <section class="screen" id="scr-revisar" hidden aria-labelledby="t-rev">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-rev">Revisar dados</h3>
+    <p class="note">O app confere os lançamentos e mostra o que parece errado. Toque pra abrir e corrigir.</p>
+    <div class="list" id="revList"></div>
+  </section>
+
+  <!-- ======================= AJUSTES ======================= -->
+  <section class="screen" id="scr-ajustes" hidden aria-labelledby="t-aj">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-aj">Ajustes</h3>
+    <form class="f card flat" id="fAjustes">
+      <label class="full" for="ajNomes">Quem viaja<input id="ajNomes" type="text" placeholder="Paola &amp; Deverson"></label>
+      <label for="ajInsta">Instagram<input id="ajInsta" type="text" placeholder="@fernweh_riders"></label>
+      <label for="ajEx">Estrada X<input id="ajEx" type="text" placeholder="@namotojuntospd"></label>
+      <label class="full" for="ajCasaNome">Cidade base<input id="ajCasaNome" type="text" placeholder="Pato Branco - PR"></label>
+      <div class="full section" style="gap:6px"><span class="loc" id="ajCasaLoc"></span>
+        <div class="row"><button class="btn btn-sm" type="button" id="ajCasaGps">Usar minha localização</button><button class="btn btn-sm" type="button" id="ajCasaMapa">Escolher no mapa</button></div></div>
+      <label class="full" for="ajFam">Contatos pra avisar (WhatsApp)<textarea id="ajFam" placeholder="Um por linha: Nome, telefone com DDD&#10;Mãe, 46 99999-0000"></textarea></label>
+      <label class="full" for="ajTema">Tema<select id="ajTema"><option value="">Igual ao celular</option><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
+      <div class="full"><button class="btn btn-ember btn-block" type="submit">Salvar ajustes</button></div>
+    </form>
+  </section>
+
+  <!-- ======================= BACKUP ======================= -->
+  <section class="screen" id="scr-backup" hidden aria-labelledby="t-backup">
+    <button class="back" type="button" data-go="mais"><svg width="20" height="20"><use href="#i-back"/></svg>Mais</button>
+    <h3 id="t-backup">Backup e dados</h3>
+    <div class="card flat section">
+      <b>Tudo fica salvo só neste celular.</b>
+      <p class="note">Se limpar os dados do app ou trocar de aparelho, perde. Exporte o backup depois de cada viagem e guarde no Drive.</p>
+      <div class="row">
+        <button class="btn btn-ember grow" type="button" id="btnExport">Exportar backup</button>
+        <label class="btn file-btn grow" for="impFile">Importar backup<input id="impFile" type="file" accept=".json,application/json"></label>
+      </div>
+      <div id="impConfirm" hidden class="card flat section" style="background:var(--surface-2)"></div>
+    </div>
+    <div class="card flat section"><b>Espaço usado</b><div class="meter" aria-hidden="true"><i id="useBar" style="width:0%"></i></div><span class="note" id="useTxt">Calculando…</span></div>
+    <div class="card flat section"><b>Último backup</b><span class="note" id="lastBackup">Nunca</span></div>
+    <p class="note">Mapas: © colaboradores do OpenStreetMap, © CARTO. O mapa de ruas precisa de internet; o resto funciona offline. Áreas já vistas ficam guardadas pra quando faltar sinal.</p>
+    <p class="note" id="verTxt"></p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Seções">
+  <div class="in">
+    <button type="button" data-go="inicio" aria-current="page"><svg width="24" height="24"><use href="#i-home"/></svg>Início</button>
+    <button type="button" data-go="viagens"><svg width="24" height="24"><use href="#i-route"/></svg>Viagens</button>
+    <button type="button" data-go="gravar" class="rec" id="tabRec"><span class="fab"><svg width="26" height="26"><use href="#i-rec"/></svg></span>Gravar</button>
+    <button type="button" data-go="moto"><svg width="24" height="24"><use href="#i-bike"/></svg>Moto<span class="alertdot" id="motoDot" hidden></span></button>
+    <button type="button" data-go="mais"><svg width="24" height="24"><use href="#i-more"/></svg>Mais<span class="alertdot" id="maisDot" hidden></span></button>
+  </div>
+</nav>
+
+<!-- ===== folha: nova viagem (menu) ===== -->
+<div class="sheet" id="shNovo" hidden role="dialog" aria-modal="true" aria-labelledby="shNovoT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shNovoT">Nova viagem</h3>
+    <div class="list">
+      <button class="alert" type="button" id="novoGravar"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-rec"/></svg><span class="grow"><b>Gravar agora</b><small>O app grava o trajeto enquanto vocês rodam</small></span></button>
+      <label class="alert file-btn" for="gpxNew"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-upload"/></svg><span class="grow"><b>Importar GPX</b><small>De outro app (Geo Tracker, Strava, Wikiloc). Vários dias de uma vez viram uma viagem só.</small></span><input id="gpxNew" type="file" multiple></label>
+      <button class="alert" type="button" id="novoPlan"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-map"/></svg><span class="grow"><b>Planejar uma viagem</b><small>Roteiro, clima, autonomia, bagagem e revisão da moto</small></span></button>
+      <button class="alert" type="button" id="novoManual"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-edit"/></svg><span class="grow"><b>Registrar sem GPX</b><small>Só nome, datas e km</small></span></button>
+    </div>
+    <button class="btn" type="button" data-close>Fechar</button>
+  </div>
+</div>
+
+<!-- ===== folha: viagem ===== -->
+<div class="sheet" id="shTrip" hidden role="dialog" aria-modal="true" aria-labelledby="shTripT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shTripT">Viagem</h3>
+    <form class="f" id="fTrip">
+      <label class="full" for="tNome">Nome da viagem<input id="tNome" type="text" required placeholder="Ex.: Serra do Rio do Rastro"></label>
+      <label for="tIni">Saída<input id="tIni" type="date"></label>
+      <label for="tFim">Volta<input id="tFim" type="date"></label>
+      <label class="full" for="tKm" id="tKmLbl">Km rodados<input id="tKm" type="text" inputmode="decimal" placeholder="Ex.: 620"><span class="hint" id="tKmHint"></span></label>
+      <label class="full" for="tNotas">Notas<textarea id="tNotas" placeholder="Como foi, clima, estrada, o que vale lembrar"></textarea></label>
+      <div class="full section" style="gap:6px"><span class="hint">Cor da rota</span><div class="chips" id="tCores"></div></div>
+      <label class="full" for="tJunta" id="tJuntaLbl">Juntar com outra viagem<select id="tJunta"></select><span class="hint">Ex.: ida e volta gravadas separadas. Trajeto, paradas e gastos vêm pra esta viagem.</span></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="tDelRow"><button class="btn btn-danger btn-sm" type="button" id="tDel">Apagar viagem</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: parada ===== -->
+<div class="sheet" id="shStop" hidden role="dialog" aria-modal="true" aria-labelledby="shStopT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shStopT">Parada</h3>
+    <form class="f" id="fStop">
+      <div class="full"><div class="typegrid" id="sTypes" role="group" aria-label="Tipo de parada"></div></div>
+      <label class="full" for="sMon" id="sMonLbl">Qual monumento da Rota Biker?<select id="sMon"></select></label>
+      <label class="full" for="sNome">Nome do lugar<input id="sNome" type="text" placeholder="Ex.: Posto Graal, Mirante da Serra"></label>
+      <label class="full check" for="sFav"><input id="sFav" type="checkbox"><span><span class="star">★</span> Vale voltar (vai pros favoritos)</span></label>
+      <label for="sData">Dia<input id="sData" type="date"></label>
+      <label for="sHora">Hora<input id="sHora" type="time"></label>
+      <label class="full" for="sObs">Observação<textarea id="sObs" placeholder="O que comeram, preço, se vale voltar…"></textarea></label>
+      <div class="full section" style="gap:6px"><span class="hint">Fotos</span><div class="thumbs" id="sThumbs"></div>
+        <label class="btn file-btn btn-sm" for="sFoto" style="align-self:flex-start"><svg width="18" height="18"><use href="#i-camera"/></svg>Adicionar foto<input id="sFoto" type="file" accept="image/*" multiple></label></div>
+      <label class="full" for="sVideo">Link do vídeo (YouTube, Drive…)<input id="sVideo" type="url" inputmode="url" placeholder="https://"></label>
+      <div class="full section" style="gap:6px"><span class="loc" id="sLoc">Sem localização</span>
+        <div class="row"><button class="btn btn-sm" type="button" id="sOnMap">Marcar no mapa</button><button class="btn btn-sm" type="button" id="sGps">Onde estou agora</button></div></div>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar parada</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="sDelRow"><button class="btn btn-danger btn-sm" type="button" id="sDel">Apagar parada</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: gasto / abastecimento / serviço ===== -->
+<div class="sheet" id="shGasto" hidden role="dialog" aria-modal="true" aria-labelledby="shGastoT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shGastoT">Gasto</h3>
+    <form class="f" id="fGasto" novalidate>
+      <div class="full"><div class="typegrid" id="gTypes" role="group" aria-label="Categoria do gasto"></div></div>
+      <label for="gValor">Valor (R$)<input id="gValor" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label for="gData">Data<input id="gData" type="date"></label>
+      <label for="gLitros" id="gLitrosLbl">Litros<input id="gLitros" type="text" inputmode="decimal" placeholder="Ex.: 9,8"></label>
+      <label for="gPreco" id="gPrecoLbl">Preço por litro<input id="gPreco" type="text" inputmode="decimal" placeholder="Ex.: 6,29"></label>
+      <label class="full check" for="gCheio" id="gCheioLbl"><input id="gCheio" type="checkbox" checked>Encheu o tanque (pra calcular o km/l)</label>
+      <label class="full" for="gItem" id="gItemLbl">Item de manutenção<select id="gItem"></select></label>
+      <label for="gOdo" id="gOdoLbl">Odômetro (km)<input id="gOdo" type="text" inputmode="numeric" placeholder="Ex.: 12450"></label>
+      <label for="gLocal" id="gLocalLbl">Local<input id="gLocal" type="text" placeholder="Posto, oficina…"></label>
+      <label class="full" for="gDesc">Descrição<input id="gDesc" type="text" placeholder="Opcional"></label>
+      <label class="full" for="gViagem">Viagem<select id="gViagem"></select></label>
+      <div class="full warnbox" id="gWarn" hidden></div>
+      <div class="full row"><button class="btn btn-ember grow" type="submit" id="gSave">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="gDelRow"><button class="btn btn-danger btn-sm" type="button" id="gDel">Apagar lançamento</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: item de manutenção ===== -->
+<div class="sheet" id="shItem" hidden role="dialog" aria-modal="true" aria-labelledby="shItemT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shItemT">Item de manutenção</h3>
+    <form class="f" id="fItem">
+      <label class="full" for="iNome">Nome<input id="iNome" type="text" required placeholder="Ex.: Troca de óleo"></label>
+      <label for="iKm">A cada (km)<input id="iKm" type="text" inputmode="numeric" placeholder="Ex.: 3000"></label>
+      <label for="iMeses">Ou a cada (meses)<input id="iMeses" type="text" inputmode="numeric" placeholder="Ex.: 6"></label>
+      <p class="full hint" style="margin:0">Última vez que foi feito (se não tiver o serviço lançado no app):</p>
+      <label for="iUltKm">Km da última vez<input id="iUltKm" type="text" inputmode="numeric" placeholder="Ex.: 9000"></label>
+      <label for="iUltData">Data da última vez<input id="iUltData" type="date"></label>
+      <div class="full warnbox" id="iWarn" hidden></div>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="iDelRow"><button class="btn btn-danger btn-sm" type="button" id="iDel">Apagar item</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: moto ===== -->
+<div class="sheet" id="shMoto" hidden role="dialog" aria-modal="true" aria-labelledby="shMotoT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shMotoT">Moto</h3>
+    <form class="f" id="fMoto">
+      <label class="full" for="moNome" id="moNomeLbl">Nome da moto<input id="moNome" type="text" placeholder="Master Ride"></label>
+      <label for="moPlaca" id="moPlacaLbl">Placa<input id="moPlaca" type="text" placeholder="Opcional"></label>
+      <label for="moTanque" id="moTanqueLbl">Tanque (litros)<input id="moTanque" type="text" inputmode="decimal" placeholder="Ex.: 14"></label>
+      <label class="full" for="moOdo">Odômetro agora (km)<input id="moOdo" type="text" inputmode="numeric" placeholder="Ex.: 12450"></label>
+      <div class="full warnbox" id="moWarn" hidden></div>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: monumento ===== -->
+<div class="sheet" id="shMon" hidden role="dialog" aria-modal="true" aria-labelledby="shMonT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shMonT">Monumento</h3>
+    <form class="f" id="fMon">
+      <label for="mnNum">Número<input id="mnNum" type="text" inputmode="numeric" placeholder="Ex.: 13"></label>
+      <label for="mnUf">Estado<input id="mnUf" type="text" maxlength="3" placeholder="PR"></label>
+      <label class="full" for="mnNome">Nome<input id="mnNome" type="text" required placeholder="Ex.: Rota 513"></label>
+      <label class="full" for="mnCidade">Cidade<input id="mnCidade" type="text" placeholder="Ex.: Ponta Grossa"></label>
+      <label class="full check" for="mnVis"><input id="mnVis" type="checkbox">Já visitamos</label>
+      <label for="mnData">Data da visita<input id="mnData" type="date"></label>
+      <label class="check" for="mnCarimbo" style="align-self:end"><input id="mnCarimbo" type="checkbox">Carimbamos</label>
+      <label class="full" for="mnObs">Observação<textarea id="mnObs" placeholder="Como foi, o que tem lá…"></textarea></label>
+      <div class="full section" style="gap:6px"><span class="loc" id="mnLoc"></span><button class="btn btn-sm" type="button" id="mnGps" style="align-self:flex-start">Estou aqui agora (GPS)</button></div>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="mnDelRow"><button class="btn btn-danger btn-sm" type="button" id="mnDel">Tirar da lista</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: destino ===== -->
+<div class="sheet" id="shDest" hidden role="dialog" aria-modal="true" aria-labelledby="shDestT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shDestT">Destino</h3>
+    <form class="f" id="fDest">
+      <label class="full" for="dNome" id="dNomeLbl">Nome do destino<input id="dNome" type="text" placeholder="Ex.: Urubici"></label>
+      <label class="full" for="dMonSel" id="dMonLbl">Monumento<select id="dMonSel"></select></label>
+      <label class="full" for="dDia" id="dDiaLbl">Dia previsto<input id="dDia" type="date"></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar destino</button><button class="btn" type="button" data-close>Cancelar</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: vídeo ===== -->
+<div class="sheet" id="shVid" hidden role="dialog" aria-modal="true" aria-labelledby="shVidT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shVidT">Vídeo</h3>
+    <form class="f" id="fVid">
+      <label class="full" for="vdTit">Título<input id="vdTit" type="text" required placeholder="Ex.: Descida da serra em 360"></label>
+      <label class="full" for="vdUrl">Link<input id="vdUrl" type="url" inputmode="url" required placeholder="https://"></label>
+      <label class="full check" for="vd360"><input id="vd360" type="checkbox" checked>É vídeo 360 (GoPro Max)</label>
+      <label class="full" for="vdStop">Parada (opcional)<select id="vdStop"></select></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="vdDelRow"><button class="btn btn-danger btn-sm" type="button" id="vdDel">Apagar vídeo</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: postagem ===== -->
+<div class="sheet" id="shPost" hidden role="dialog" aria-modal="true" aria-labelledby="shPostT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shPostT">Postagem</h3>
+    <form class="f" id="fPost">
+      <label class="full" for="poTit">Assunto<input id="poTit" type="text" required placeholder="Ex.: Monumento Rota 513"></label>
+      <div class="full section" style="gap:6px"><span class="hint">Rede</span><div class="chips" id="poRede" role="group" aria-label="Rede"></div></div>
+      <div class="full section" style="gap:6px"><span class="hint">Situação</span><div class="chips" id="poStatus" role="group" aria-label="Situação"></div></div>
+      <label for="poFmt">Formato<select id="poFmt"><option>Carrossel</option><option>Post</option><option>Reels</option><option>Story</option><option>Vídeo</option></select></label>
+      <label for="poData">Data<input id="poData" type="date"></label>
+      <label class="full" for="poTrip">Viagem<select id="poTrip"></select></label>
+      <label class="full" for="poStop">Parada<select id="poStop"></select></label>
+      <label class="full" for="poLink">Link do post<input id="poLink" type="url" inputmode="url" placeholder="https://"></label>
+      <label for="poViews">Visualizações<input id="poViews" type="text" inputmode="numeric" placeholder="Ex.: 1250"></label>
+      <label for="poSerie">Série<select id="poSerie"><option value="">Nenhuma</option><option>Rota Biker</option><option>História das motos</option><option>Viagem</option><option>Check-in</option></select></label>
+      <label class="full" for="poObs">Anotações<textarea id="poObs" placeholder="Roteiro, legenda, música, hashtags…"></textarea></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="poDelRow"><button class="btn btn-danger btn-sm" type="button" id="poDel">Apagar postagem</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: check-in ===== -->
+<div class="sheet" id="shCk" hidden role="dialog" aria-modal="true" aria-labelledby="shCkT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shCkT">Check-in</h3>
+    <form class="f" id="fCk">
+      <div class="full section" style="gap:6px"><span class="loc" id="ckLoc">Sem localização</span>
+        <div class="row"><button class="btn btn-sm" type="button" id="ckGps"><svg width="16" height="16"><use href="#i-gps"/></svg>Onde estou</button><button class="btn btn-sm" type="button" id="ckPick"><svg width="16" height="16"><use href="#i-map"/></svg>Escolher no mapa</button></div></div>
+      <label class="full" for="ckNome">Nome do lugar<input id="ckNome" type="text" placeholder="Ex.: Mirante da Serra do Rio do Rastro"></label>
+      <label for="ckCidade">Cidade<input id="ckCidade" type="text" placeholder="Ex.: Lauro Müller"></label>
+      <label for="ckUf">Estado<select id="ckUf"></select></label>
+      <label for="ckData">Dia<input id="ckData" type="date"></label>
+      <label for="ckHora">Hora<input id="ckHora" type="time"></label>
+      <div class="full section" style="gap:6px"><span class="hint">Foto do check-in</span><div class="thumbs" id="ckThumb"></div>
+        <label class="btn file-btn btn-sm" for="ckFoto" style="align-self:flex-start"><svg width="18" height="18"><use href="#i-camera"/></svg>Tirar ou escolher foto<input id="ckFoto" type="file" accept="image/*"></label></div>
+      <label class="full" for="ckObs">Observação<textarea id="ckObs" placeholder="O que tem de bom aqui"></textarea></label>
+      <label class="full" for="ckTrip">Viagem<select id="ckTrip"></select></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Fazer check-in</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="ckDelRow"><button class="btn btn-danger btn-sm" type="button" id="ckDel">Apagar check-in</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: escolher ponto no mapa ===== -->
+<div class="sheet" id="shPick" hidden role="dialog" aria-modal="true" aria-labelledby="shPickT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shPickT">Toque no mapa</h3>
+    <input type="search" id="pickSearch" placeholder="Buscar cidade ou lugar (precisa de internet)" aria-label="Buscar lugar">
+    <div class="list" id="pickResults"></div>
+    <div class="map" id="mapPick" style="height:48vh;min-height:300px" role="region" aria-label="Mapa para escolher o ponto"></div>
+    <p class="loc" id="pickTxt">Nenhum ponto escolhido</p>
+    <div class="row"><button class="btn btn-ember grow" type="button" id="pickOk" disabled>Usar este ponto</button><button class="btn" type="button" data-close>Cancelar</button></div>
+  </div>
+</div>
+
+<!-- ===== folha: documento ===== -->
+<div class="sheet" id="shDoc" hidden role="dialog" aria-modal="true" aria-labelledby="shDocT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shDocT">Documento</h3>
+    <form class="f" id="fDoc">
+      <label class="full" for="dcTipo">Tipo<select id="dcTipo"><option value="cnh">CNH</option><option value="licenciamento">Licenciamento (CRLV)</option><option value="seguro">Seguro da moto</option><option value="ipva">IPVA</option><option value="outro">Outro</option></select></label>
+      <label class="full" for="dcTit">Nome<input id="dcTit" type="text" required placeholder="Ex.: CNH da Paola"></label>
+      <label for="dcVence">Vence em<input id="dcVence" type="date" required></label>
+      <label for="dcNum">Número (opcional)<input id="dcNum" type="text" placeholder="Apólice, protocolo…"></label>
+      <label class="full" for="dcObs">Observação<input id="dcObs" type="text" placeholder="Opcional"></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="dcDelRow"><button class="btn btn-danger btn-sm" type="button" id="dcDel">Apagar documento</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: pessoa (emergência) ===== -->
+<div class="sheet" id="shPes" hidden role="dialog" aria-modal="true" aria-labelledby="shPesT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shPesT">Ficha de emergência</h3>
+    <form class="f" id="fPes">
+      <label class="full" for="peNome">Nome<input id="peNome" type="text" required placeholder="Nome completo"></label>
+      <label for="peSangue">Tipo sanguíneo<input id="peSangue" type="text" placeholder="Ex.: O+"></label>
+      <label for="peNasc">Nascimento<input id="peNasc" type="date"></label>
+      <label class="full" for="peAlerg">Alergias e remédios<input id="peAlerg" type="text" placeholder="Ex.: alergia a dipirona"></label>
+      <label class="full" for="pePlano">Plano de saúde<input id="pePlano" type="text" placeholder="Opcional"></label>
+      <label for="peCont">Contato de emergência<input id="peCont" type="text" placeholder="Nome"></label>
+      <label for="peFone">Telefone<input id="peFone" type="tel" inputmode="tel" placeholder="46 99999-0000"></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
+      <div class="full row" id="peDelRow"><button class="btn btn-danger btn-sm" type="button" id="peDel">Apagar ficha</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: fechar viagem (depois de gravar) ===== -->
+<div class="sheet" id="shFecha" hidden role="dialog" aria-modal="true" aria-labelledby="shFechaT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shFechaT">Fechar a viagem</h3>
+    <p class="note" id="fechaResumo"></p>
+    <form class="f" id="fFecha">
+      <label class="full" for="fcNome">Nome da viagem<input id="fcNome" type="text" required></label>
+      <p class="full hint" style="margin:0">Gastos da viagem (deixe em branco o que não teve):</p>
+      <label for="fcComb">Combustível (R$)<input id="fcComb" type="text" inputmode="decimal" placeholder="0,00"></label>
+      <label for="fcComida">Comida (R$)<input id="fcComida" type="text" inputmode="decimal" placeholder="0,00"></label>
+      <label for="fcHosp">Hospedagem (R$)<input id="fcHosp" type="text" inputmode="decimal" placeholder="0,00"></label>
+      <label for="fcPed">Pedágio (R$)<input id="fcPed" type="text" inputmode="decimal" placeholder="0,00"></label>
+      <label class="full" for="fcNotas">Como foi<textarea id="fcNotas" placeholder="Estrada, clima, o melhor momento…"></textarea></label>
+      <label class="full check" for="fcBackup"><input id="fcBackup" type="checkbox" checked>Fazer backup agora</label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar e ver a viagem</button><button class="btn" type="button" id="fcPular">Depois</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: avisar família ===== -->
+<div class="sheet" id="shAvisar" hidden role="dialog" aria-modal="true" aria-labelledby="shAvisarT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shAvisarT">Avisar a família</h3>
+    <div class="chips" id="avTpl"></div>
+    <textarea id="avTxt" aria-label="Mensagem" style="min-height:120px"></textarea>
+    <div class="list" id="avContatos"></div>
+    <p class="note">Cadastre os contatos em Mais → Ajustes. Sem contato, o botão abre o WhatsApp pra você escolher.</p>
+    <button class="btn" type="button" data-close>Fechar</button>
+  </div>
+</div>
+
+<div class="viewer" id="viewer" hidden><img id="viewerImg" alt="Foto"><button class="btn" type="button" id="viewerClose">Fechar</button><div class="cap" id="viewerCap"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/*@LEAFLET_JS@*/
+</script>
+<script>
+/*@BR@*/
+</script>
+<script>
+/*@APP@*/
+</script>
+</body>
+</html>

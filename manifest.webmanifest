@@ -1,13 +1,13 @@
 {
-  "name": "Diário de Estrada · Fernweh Riders",
-  "short_name": "Diário Fernweh",
-  "description": "Diário de viagens de moto do casal Fernweh Riders (P&D)",
+  "name": "Fernweh Viagens",
+  "short_name": "Fernweh",
+  "description": "Diário de viagens de moto do casal Fernweh Riders (P&D): rotas, check-ins, gastos e moto",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0F171D",
-  "theme_color": "#0E5C46",
+  "background_color": "#0D1416",
+  "theme_color": "#0D1416",
   "lang": "pt-BR",
   "icons": [
     {

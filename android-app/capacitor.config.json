@@ -1,9 +1,9 @@
 {
   "appId": "com.fernwehriders.diario",
-  "appName": "Diário Fernweh",
+  "appName": "Fernweh Viagens",
   "webDir": "www",
   "android": {
     "useLegacyBridge": true,
-    "backgroundColor": "#0F171D"
+    "backgroundColor": "#0D1416"
   }
 }

@@ -1,4 +1,4 @@
-# Diário de Estrada · Fernweh Riders
+# Fernweh Viagens
 
 Diário de viagens de moto do casal **Fernweh Riders (P&D)** — Paola e Deverson, base em Pato Branco–PR.
 Projeto pessoal, feito por hobby.
@@ -48,3 +48,15 @@ O `sw.js` guarda o app e os pedaços de mapa já vistos. Sem sinal, o app abre n
 - O APK é assinado com `android-app/fernweh-app.keystore` (chave fixa, pra atualização instalar por cima).
   Projeto pessoal: a senha está no `scripts/patch_android.py`. Se um dia for pra Play Store, trocar por uma chave guardada em segredo.
 - O app e o site guardam os dados separados: use Backup → Exportar num e Importar no outro.
+
+
+## Versão 2 (dez/2026): Fernweh Viagens
+- Visual novo ("hora dourada na serra"): noite de araucária + brasa do pôr do sol, fontes Archivo e IBM Plex Mono embutidas (funcionam offline).
+- Dados no IndexedDB (sem o limite de 5 MB do localStorage); a versão antiga é migrada sozinha na primeira abertura.
+- **Revisar dados**: acha consumo impossível, odômetro que voltou (com correção em 1 toque quando faltou um dígito), preço sem vírgula, datas no futuro.
+- Validação ao lançar abastecimento: preço "629" vira R$ 6,29; avisa odômetro fora de ordem e km/l absurdo antes de salvar.
+- **Check-ins** com foto e o mapa **Nosso Brasil** (estados visitados, desenhado no app, offline) + imagem pra postar.
+- Juntar viagens (ida e volta gravadas separadas), km corrigido à mão, diário por dia.
+- Painel de bordo na gravação: abastecimento e check-in durante a viagem, autonomia, avisar a família pelo WhatsApp, fechar a viagem guiado. Se o Android recarregar o app, a gravação continua sozinha.
+- Documentos com vencimento, ficha de emergência, checklist da moto, previsão do tempo no roteiro (Open-Meteo), conquistas, passaporte da Rota Biker.
+- Código em `src/` (template, styles, js/*); `python3 tools/build.py` gera o `index.html`.

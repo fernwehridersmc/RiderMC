@@ -1,11 +1,11 @@
-// Diário de Estrada — service worker: deixa o app abrir sem internet
+// Fernweh Viagens — service worker: deixa o app abrir sem internet
 // e guarda os pedaços de mapa já vistos para quando faltar sinal na estrada.
-const VERSAO = "v7";
+const VERSAO = "v8";
 const APP = "app-" + VERSAO;
-const TILES = "tiles-v1";
+const TILES = "tiles-v2";
 const FONTES = "fontes-v1";
 const MAX_TILES = 3000;
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/logo-160.webp", "./assets/icon-192.png", "./assets/icon-512.png"];
+const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./assets/logo-160.webp", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/fonts/archivo.woff2", "./assets/fonts/plexmono-500.woff2", "./assets/fonts/plexmono-700.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k.startsWith("app-") && k !== APP).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => (k.startsWith("app-") && k !== APP) || k === "tiles-v1" || k === "fontes-v1").map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -49,7 +49,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
 
   // Mapa: usa o que já tem guardado, senão busca e guarda
-  if (url.hostname.endsWith("tile.openstreetmap.org")) {
+  if (url.hostname.endsWith("tile.openstreetmap.org") || url.hostname.endsWith("basemaps.cartocdn.com")) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
@@ -60,16 +60,6 @@ self.addEventListener("fetch", e => {
       } catch (err) {
         return new Response("", { status: 504 });
       }
-    }));
-    return;
-  }
-
-  // Fontes do Google: guarda depois da primeira vez
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    e.respondWith(caches.open(FONTES).then(async c => {
-      const hit = await c.match(req);
-      const net = fetch(req).then(r => { if (r.ok || r.type === "opaque") c.put(req, r.clone()); return r; }).catch(() => hit);
-      return hit || net;
     }));
     return;
   }

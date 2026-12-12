@@ -24,7 +24,7 @@ run = int(os.environ.get("BUILD_NUMBER", "1"))
 g = AND / "build.gradle"
 s = g.read_text(encoding="utf-8")
 s = re.sub(r"versionCode \d+", f"versionCode {run}", s)
-s = re.sub(r'versionName "[^"]*"', f'versionName "1.{run}"', s)
+s = re.sub(r'versionName "[^"]*"', f'versionName "2.{run}"', s)
 signing = """
     signingConfigs {
         fernweh {
