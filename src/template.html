@@ -112,6 +112,7 @@
       <button class="btn btn-sm" type="button" id="btnEditTrip"><svg width="16" height="16"><use href="#i-edit"/></svg>Editar</button>
     </div>
     <div id="vCover"></div>
+    <div class="card flat section" id="vRetaBox" hidden></div>
     <div class="map-wrap">
       <div class="map tall" id="mapTrip" role="region" aria-label="Mapa da viagem"></div>
       <div class="map-banner" id="placeBanner" hidden><span id="placeTxt">Toque no mapa onde vocês pararam</span><button class="btn btn-sm" type="button" id="placeCancel">Cancelar</button></div>
@@ -198,7 +199,9 @@
       <button class="btn btn-ember" type="button" id="recStartBtn" style="min-height:64px;font-size:18px"><span class="recdot"></span>Iniciar gravação</button>
       <div class="card flat section" id="recTips">
         <b>Pra gravar sem falhar</b>
-        <p class="note">Configurações do celular → Apps → Fernweh Viagens → Bateria → <b>Sem restrições</b>. Na localização, escolha <b>Permitir o tempo todo</b> ou <b>Durante o uso</b>.</p>
+        <p class="note" id="recBatTxt">Configurações do celular → Apps → Fernweh Viagens → Bateria → <b>Sem restrições</b>.</p>
+        <button class="btn btn-ember btn-sm" type="button" id="recBatBtn" hidden>Liberar a bateria pro app</button>
+        <p class="note">Na localização, escolha <b>Permitir o tempo todo</b> ou <b>Durante o uso</b>. Durante a viagem, não feche o app arrastando ele da lista de apps abertos: isso para a gravação. Se o GPS parar por 12 minutos, o celular avisa com uma notificação.</p>
       </div>
       <div class="card flat section" id="apkBox" hidden>
         <b>A gravação funciona no app Android</b>
@@ -217,6 +220,10 @@
         </div>
         <div class="map" id="mapRec" role="region" aria-label="Trajeto sendo gravado"></div>
         <div class="gps" id="recGps">Esperando sinal do GPS…</div>
+      </div>
+      <div class="card flat section" id="recGapBox" hidden style="border-color:#FF6B7C">
+        <b>Teve um pedaço sem gravar</b>
+        <p class="note" id="recGapTxt"></p>
       </div>
       <div class="typegrid" id="recTypes" hidden role="group" aria-label="Tipo da parada rápida"></div>
       <div class="dashbtns">

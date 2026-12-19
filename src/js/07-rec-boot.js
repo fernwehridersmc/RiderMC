@@ -1,6 +1,8 @@
 /* ================= gravação do trajeto (app Android) =================
    O estado fica no IndexedDB a cada 10 s; o id do "vigia" do GPS também,
-   pra que, se o Android recarregar o app, o vigia antigo seja desligado e a gravação continue sozinha. */
+   pra que, se o Android recarregar o app, o vigia antigo seja desligado e a gravação continue sozinha.
+   Desde a versão 2.1 o próprio serviço de GPS guarda cada ponto num arquivo do aparelho (patch_gps.py):
+   se o Android derrubar a tela do app com a tela apagada, os pontos não se perdem e voltam quando o app abre. */
 let REC=null,watchId=null,recMap=null,recLine=null,recDot=null,recSavedAt=0,recTimer=null,lastFix=null,autAvisou=false;
 async function recLoad(){try{REC=await kvGet("rec")}catch(e){REC=null}
   if(!REC){try{REC=JSON.parse(localStorage.getItem(OLD_REC)||"null")}catch(e){REC=null}}
@@ -9,6 +11,50 @@ function recSave(force){const now=Date.now();if(!force&&now-recSavedAt<10000)ret
   const snap=REC?JSON.parse(JSON.stringify(REC)):null;
   (snap?kvPut("rec",snap):kvDel("rec")).catch(()=>{try{if(snap)localStorage.setItem(OLD_REC,JSON.stringify(snap));else localStorage.removeItem(OLD_REC)}catch(e){toast("A memória do app encheu: finalize a gravação pra não perder.")}})}
 function recClear(){REC=null;lastFix=null;kvDel("rec").catch(()=>{});try{localStorage.removeItem(OLD_REC)}catch(e){}}
+/* ---- pontos guardados pelo serviço de GPS (não dependem da tela do app estar viva) ---- */
+function parseTrajetoCSV(csv){const out=[];for(const ln of String(csv||"").split("\n")){const c=ln.split(",");if(c.length<4)continue;
+  const la=+c[0],lo=+c[1],t=+c[3];if(!c[0]||!c[1]||!isFinite(la)||!isFinite(lo)||!isFinite(t)||t<=0)continue;
+  const alt=c[2]?+c[2]:NaN,acc=c[4]?+c[4]:NaN;out.push([la,lo,isFinite(alt)?alt:null,t,isFinite(acc)?acc:null])}return out}
+async function lerTrajetoNativo(){if(!(NATIVE&&BG))return[];try{const r=await BG.fernwehLerTrajeto();return parseTrajetoCSV(r&&r.csv)}catch(e){return[]}}
+async function limparTrajetoNativo(){if(!(NATIVE&&BG))return;try{await BG.fernwehLimparTrajeto()}catch(e){}}
+/* junta os pontos sem repetir e passa as mesmas regras de sempre: precisão até 60 m, nada acima de 250 km/h;
+   parado, fica 1 ponto a cada 30 s (prova que a gravação estava viva). Devolve null se não houver ponto novo. */
+function juntarPontos(base,novos,inicio){
+  const vistos=new Set(base.map(p=>p[3]));
+  const extra=novos.filter(p=>!vistos.has(p[3])&&p[3]>=inicio-60000&&(p[4]==null||p[4]<=60));
+  if(!extra.length)return null;
+  const cand=base.concat(extra).sort((a,b)=>a[3]-b[3]);
+  const pts=[];let km=0;
+  for(const p of cand){const last=pts[pts.length-1];
+    if(last){const d=hav(last,p),dt=(p[3]-last[3])/1000;if(dt<=0)continue;if(d/dt*3600>250)continue;if(d*1000<10&&dt<30)continue;if(dt<=10800)km+=d}
+    pts.push([p[0],p[1],p[2],p[3]])}
+  return{pts,km};
+}
+let recSyncando=false;
+async function recSync(){
+  if(!REC||!REC.ativo||recSyncando)return 0;recSyncando=true;
+  try{const novos=await lerTrajetoNativo();if(!novos.length||!REC)return 0;
+    const j=juntarPontos(REC.pts,novos,REC.inicio);if(!j)return 0;
+    const ganho=j.pts.length-REC.pts.length;REC.pts=j.pts;REC.km=j.km;recSave(true);return Math.max(0,ganho)}
+  finally{recSyncando=false}
+}
+/* pedaços sem gravar: mais de 3 min sem ponto e mais de 1 km em linha reta */
+function buracos(pts){const out=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dt=(b[3]-a[3])/1000,d=hav(a,b);if(dt>180&&d>1)out.push({de:a[3],ate:b[3],km:d})}return out}
+const hhmm=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+/* aviso de segurança: se o GPS parar de chegar por 12 min, o celular mostra uma notificação (vale mesmo com o app fechado) */
+const AVISO_ID=7351;let avisoEm=0;
+function armarAviso(){if(!LNOT||!REC||!REC.ativo)return;const now=Date.now();if(now-avisoEm<60000)return;avisoEm=now;
+  try{LNOT.schedule({notifications:[{id:AVISO_ID,title:"A gravação da viagem pode ter parado",body:"Faz 12 minutos que o GPS não chega no app. Toque pra abrir o Fernweh Viagens e conferir.",smallIcon:"ic_tracking",schedule:{at:new Date(now+12*60000),allowWhileIdle:true}}]}).catch(()=>{})}catch(e){}}
+function desarmarAviso(){avisoEm=0;try{if(LNOT)LNOT.cancel({notifications:[{id:AVISO_ID}]}).catch(()=>{})}catch(e){}}
+/* economia de bateria: é o que mais derruba a gravação */
+async function renderBateria(){
+  const txt=$("recBatTxt"),btn=$("recBatBtn");if(!txt||!btn)return;btn.hidden=true;
+  if(!(NATIVE&&BG))return;
+  try{const r=await BG.fernwehBateria();
+    if(r&&r.liberada){txt.innerHTML="<b>✓ Bateria liberada.</b> O Android não vai pausar a gravação pra economizar.";}
+    else{txt.innerHTML="<b>⚠ A economia de bateria está ligada pro app.</b> Ela é o que mais faz o celular parar a gravação com a tela apagada.";btn.hidden=false}}
+  catch(e){/* app antigo, sem o botão: fica o texto fixo */}
+}
 function hms(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(ss).padStart(2,"0")}`:`${m}:${String(ss).padStart(2,"0")}`}
 function renderRec(){
   $("apkBox").hidden=NATIVE;$("recTips").hidden=!NATIVE;
@@ -24,6 +70,9 @@ function renderRec(){
     if(REC.pts.length){const l=REC.pts[REC.pts.length-1];recDot.setLatLng([l[0],l[1]]).addTo(recMap);recMap.setView([l[0],l[1]],Math.max(recMap.getZoom(),14))}
     updateRecLive();
   }
+  const gb=$("recGapBox");if(gb){const bs=on?buracos(REC.pts):[];gb.hidden=!bs.length;
+    if(bs.length){const km=bs.reduce((a,b)=>a+b.km,0);$("recGapTxt").textContent=(bs.length===1?`Entre ${hhmm(bs[0].de)} e ${hhmm(bs[0].ate)} o celular parou o GPS`:`Em ${bs.length} momentos o celular parou o GPS`)+` (${fmtKm1(km)} km em linha reta). Esse pedaço fica reto no mapa; depois de finalizar, dá pra refazer pela estrada na tela da viagem.`}}
+  if(!REC)renderBateria();
   updateDots();
 }
 function updateRecLive(){
@@ -35,7 +84,9 @@ function updateRecLive(){
   $("recAuto").textContent=desde!=null?fmtKm(desde)+(aut?"/"+fmtKm(aut):""):"–";
   $("recAuto").style.color=aut&&desde!=null&&desde>aut*0.8?"#FF6B7C":"";
   if(aut&&desde!=null&&desde>aut*0.8&&!autAvisou){autAvisou=true;toast(`Atenção: já são ${fmtKm(desde)} km desde o último abastecimento. Procure um posto.`,6000)}
-  $("recGps").textContent=lastFix?`Último sinal ${new Date(lastFix.t).toLocaleTimeString("pt-BR")} · precisão ${lastFix.acc!=null?Math.round(lastFix.acc)+" m":"?"}`:"Esperando sinal do GPS… (pode levar 1 minuto)";
+  const velho=lastFix&&Date.now()-lastFix.t>90000;
+  $("recGps").textContent=lastFix?(velho?`Sem sinal do GPS desde ${new Date(lastFix.t).toLocaleTimeString("pt-BR")}. Confira se a localização está ligada.`:`Último sinal ${new Date(lastFix.t).toLocaleTimeString("pt-BR")} · precisão ${lastFix.acc!=null?Math.round(lastFix.acc)+" m":"?"}`):"Esperando sinal do GPS… (pode levar 1 minuto)";
+  $("recGps").style.color=velho?"#FF6B7C":"";
   updateDots();
 }
 function onFix(l){
@@ -45,21 +96,24 @@ function onFix(l){
   if(l.accuracy!=null&&l.accuracy>60){updateRecLive();return}
   const p=[+l.latitude.toFixed(6),+l.longitude.toFixed(6),l.altitude!=null?Math.round(l.altitude):null,t];
   const last=REC.pts[REC.pts.length-1];
-  if(last){const d=hav(last,p),dt=(p[3]-last[3])/1000;if(dt<=0)return;if(d/dt*3600>250)return;if(dt<=10800)REC.km=(REC.km||0)+d}
+  armarAviso();
+  if(last){const d=hav(last,p),dt=(p[3]-last[3])/1000;if(dt<=0)return;if(d/dt*3600>250)return;if(d*1000<10&&dt<30){updateRecLive();return}if(dt<=10800)REC.km=(REC.km||0)+d}
   REC.pts.push(p);recSave(false);
   if(recLine&&screen==="gravar"){recLine.addLatLng([p[0],p[1]]);recDot.setLatLng([p[0],p[1]]).addTo(recMap);if(!recMap.getBounds().pad(-0.15).contains([p[0],p[1]]))recMap.panTo([p[0],p[1]])}
   updateRecLive();
 }
 async function addWatch(){
-  watchId=await BG.addWatcher({backgroundTitle:"Gravando a viagem",backgroundMessage:"O Fernweh Viagens está gravando o trajeto. Toque pra abrir.",requestPermissions:true,stale:false,distanceFilter:15},
-    (loc,err)=>{if(err){if(err.code==="NOT_AUTHORIZED"){toast("O app precisa da localização. Abrindo as configurações…");setTimeout(()=>BG.openSettings(),1500)}return}if(loc)onFix(loc)});
+  watchId=await BG.addWatcher({backgroundTitle:"Gravando a viagem",backgroundMessage:"O Fernweh Viagens está gravando o trajeto. Toque pra abrir.",requestPermissions:true,stale:false,distanceFilter:0},
+    (loc,err)=>{if(err){if(/service not running/i.test(err.message||"")){setTimeout(()=>{if(REC&&REC.ativo)addWatch().catch(()=>{})},1500);return}if(err.code==="NOT_AUTHORIZED"){toast("O app precisa da localização. Abrindo as configurações…");setTimeout(()=>BG.openSettings(),1500)}return}if(loc)onFix(loc)});
   if(REC){REC.watchId=watchId;recSave(true)}
+  armarAviso();
   clearInterval(recTimer);recTimer=setInterval(()=>{if(screen==="gravar"&&REC)updateRecLive();else updateDots()},1000);
 }
 async function startRec(){
   if(!BG){toast(NATIVE?"O GPS do app não carregou. Instale a versão mais nova pelo link.":"A gravação funciona no app Android. Baixe pelo botão abaixo.");return}
   $("recStartBtn").disabled=true;
   try{if(LNOT){const pm=await LNOT.checkPermissions();if(pm.display!=="granted")await LNOT.requestPermissions()}}catch(e){}
+  await limparTrajetoNativo();
   REC={ativo:true,inicio:Date.now(),pts:[],paradas:[],km:0,gastoIds:[],ckIds:[],kmFuel:null,watchId:null};lastFix=null;autAvisou=false;recSave(true);
   try{await addWatch();toast("Gravando! Pode apagar a tela e abrir o Waze.")}catch(e){toast("Não consegui ligar o GPS: "+(e.message||e));recClear();watchId=null}
   renderRec();
@@ -67,11 +121,14 @@ async function startRec(){
 /* o Android recarregou o app durante a gravação: desliga o vigia antigo e volta a gravar */
 async function autoResume(){
   if(!(NATIVE&&BG&&REC&&REC.ativo))return;
+  const ganho=await recSync();
   if(REC.watchId!=null){try{await BG.removeWatcher({id:REC.watchId})}catch(e){}}
-  try{await addWatch();toast("Gravação retomada.")}catch(e){}
+  /* o serviço de GPS pode demorar um instante pra ficar pronto quando o app abre: tenta de novo */
+  for(let i=0;i<3&&watchId==null;i++){try{await addWatch()}catch(e){await new Promise(r=>setTimeout(r,1500))}}
+  toast(watchId==null?"Não consegui religar o GPS. Abra a aba Gravar e toque em Continuar gravando.":ganho?"Gravação retomada. O trajeto do tempo em que o app ficou fechado foi recuperado.":"Gravação retomada.",5000);
 }
-async function resumeRec(){if(!BG||!REC)return;try{await addWatch();toast("Gravação retomada.")}catch(e){toast("Não consegui ligar o GPS.")}renderRec()}
-async function stopWatch(){const id=watchId!=null?watchId:REC&&REC.watchId;if(id!=null&&BG){try{await BG.removeWatcher({id})}catch(e){}}watchId=null;clearInterval(recTimer);recTimer=null}
+async function resumeRec(){if(!BG||!REC)return;await recSync();try{await addWatch();toast("Gravação retomada.")}catch(e){toast("Não consegui ligar o GPS.")}renderRec()}
+async function stopWatch(){const id=watchId!=null?watchId:REC&&REC.watchId;if(id!=null&&BG){try{await BG.removeWatcher({id})}catch(e){}}watchId=null;clearInterval(recTimer);recTimer=null;desarmarAviso()}
 function buildTripFromRec(){
   const pts=REC.pts;if(pts.length<2)return null;
   const raw=[];let segc=[];
@@ -86,8 +143,9 @@ function buildTripFromRec(){
 let fechaTrip=null;
 async function finishRec(){
   await stopWatch();
+  await recSync();
   const t=buildTripFromRec();const gIds=REC.gastoIds||[],cIds=REC.ckIds||[];
-  recClear();
+  recClear();limparTrajetoNativo();
   if(!t){toast("Gravação muito curta: nada foi salvo.");renderRec();return}
   DB.viagens.push(t);
   DB.gastos.forEach(g=>{if(gIds.includes(g.id))g.viagemId=t.id});
@@ -116,7 +174,8 @@ $("recResume").onclick=resumeRec;
 $("recFinishLost").onclick=finishRec;
 $("recEndBtn").onclick=()=>{if(!recEndArm){recEndArm=true;$("recEndBtn").textContent="Toque de novo pra finalizar";setTimeout(()=>{recEndArm=false;$("recEndBtn").textContent="Finalizar viagem"},4000);return}finishRec()};
 $("recDiscard").onclick=async()=>{if(!recDiscArm){recDiscArm=true;$("recDiscard").textContent="Toque de novo: apaga o trajeto gravado";return}
-  await stopWatch();recClear();toast("Gravação descartada.");renderRec()};
+  await stopWatch();recClear();limparTrajetoNativo();toast("Gravação descartada.");renderRec()};
+$("recBatBtn").onclick=async()=>{try{await BG.fernwehLiberarBateria()}catch(e){try{await BG.openSettings()}catch(e2){}}};
 function posRec(){const l=REC&&REC.pts[REC.pts.length-1];const f=lastFix&&Date.now()-lastFix.t<120000?lastFix:null;const lat=f?f.lat:l&&l[0],lon=f?f.lon:l&&l[1];return lat==null?null:{lat:+(+lat).toFixed(6),lon:+(+lon).toFixed(6)}}
 $("recStopBtn").onclick=()=>{const tb=$("recTypes");tb.hidden=!tb.hidden;
   tb.innerHTML=TIPOS.map(t=>`<button type="button" data-rt="${t.id}"><i style="background:${t.cor}"></i>${t.nome}</button>`).join("");
@@ -139,7 +198,9 @@ if(APPN&&APPN.addListener){APPN.addListener("backButton",()=>{
   if(screen!=="inicio"){go("inicio");return}
   if(APPN.minimizeApp)APPN.minimizeApp();
 });
-  APPN.addListener("appStateChange",st=>{if(st.isActive){if(REC&&screen==="gravar")renderRec()}else flush()});
+  APPN.addListener("appStateChange",async st=>{
+    if(st.isActive){if(REC&&REC.ativo&&NATIVE)await recSync();if(screen==="gravar")renderRec()}
+    else{if(REC)recSave(true);flush()}});
 }
 
 /* visualizador de foto: passa pra lado (setas ou arrastando o dedo) */

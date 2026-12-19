@@ -4,6 +4,7 @@
 - assinatura com a chave fixa do app (senão o Android recusa atualizar)
 - ícone da Fernweh Riders
 - ícone e textos da notificação de gravação
+- GPS que guarda cada ponto no aparelho (patch_gps.py)
 """
 import os
 import re
@@ -75,4 +76,8 @@ extra = """    <string name="capacitor_background_geolocation_notification_chann
 x = x.replace("</resources>", extra + "</resources>")
 st.write_text(x, encoding="utf-8")
 
-print(f"Android ajustado: versão 1.{run} (código {run})")
+# ---------- GPS: pontos guardados no aparelho (não perde o trajeto) ----------
+import patch_gps
+patch_gps.aplicar(APP)
+
+print(f"Android ajustado: versão 2.{run} (código {run})")

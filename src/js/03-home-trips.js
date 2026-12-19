@@ -157,6 +157,7 @@ function renderTrip(){
   const cks=DB.checkins.filter(c=>c.viagemId===t.id&&c.lat!=null);cks.forEach(c=>pts.push([c.lat,c.lon]));
   ckItems(cks).then(its=>{its.forEach(i=>i.open=x=>x.length>1?abrirFotosCk(x.map(y=>y.c)):openCkSheet({id:x[0].c.id}));clusterPhotos(mapTrip,its)});
   if(pts.length){const bb=L.latLngBounds(pts);setTimeout(()=>mapTrip.fitBounds(bb,{padding:[28,28],maxZoom:15}),30)}
+  renderReta(t);
   renderTripTabs();
   renderTimeline(t,ss);
   renderTripGastos(t,gs);
