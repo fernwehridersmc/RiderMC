@@ -3677,9 +3677,9 @@ async function drawArteClassico(cv,t){
 }
 
 /* ---------- modelo "Mapa e fotos": mapa de verdade no fundo + até 3 fotos ---------- */
+/* mapa de fundo: OpenStreetMap (o mesmo do app, grátis, sem chave), escurecido para combinar com o visual */
 const ART_TILES=[
-  {url:(z,x,y)=>`https://${"abcd"[(x+y)%4]}.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}@2x.png`,filtro:"none",attr:"© OpenStreetMap · © CARTO"},
-  {url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,filtro:"grayscale(1) invert(1) brightness(.62) contrast(1.15)",attr:"© OpenStreetMap"}];
+  {url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,filtro:"grayscale(1) invert(1) brightness(.7) contrast(1.2)",attr:"© OpenStreetMap"}];
 const tileCache=new Map();
 function loadTile(u){if(tileCache.has(u))return tileCache.get(u);
   const p=new Promise(res=>{const i=new Image();i.crossOrigin="anonymous";let ok=false;
@@ -3691,7 +3691,7 @@ const mercX=(lon,z)=>(lon+180)/360*256*Math.pow(2,z);
 const mercY=(lat,z)=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)};
 /* desenha os pedaços do mapa que cobrem a imagem inteira; devolve o crédito do mapa usado ou null */
 async function artMapaFundo(c,W,H,Zf,wcx,wcy,cx,cy,tok){
-  const zt=Math.max(1,Math.min(18,Math.floor(Zf-0.8)));const k=Math.pow(2,Zf-zt);const s=256*k;
+  const zt=Math.max(1,Math.min(18,Math.floor(Zf-0.3)));const k=Math.pow(2,Zf-zt);const s=256*k;
   const ox=wcx/k-cx/k,oy=wcy/k-cy/k;/* canto superior esquerdo, em pixels do mundo no zoom zt */
   const n=Math.pow(2,zt);const x0=Math.floor(ox/256),x1=Math.floor((ox+W/k)/256),y0=Math.max(0,Math.floor(oy/256)),y1=Math.min(n-1,Math.floor((oy+H/k)/256));
   const lista=[];for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)lista.push([tx,ty]);

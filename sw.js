@@ -1,6 +1,6 @@
 // Fernweh Viagens — service worker: deixa o app abrir sem internet
 // e guarda os pedaços de mapa já vistos para quando faltar sinal na estrada.
-const VERSAO = "v11";
+const VERSAO = "v12";
 const APP = "app-" + VERSAO;
 const TILES = "tiles-v3";
 const FONTES = "fontes-v1";
@@ -49,10 +49,11 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
 
   // Mapa: usa o que já tem guardado, senão busca e guarda
-  if (url.hostname.endsWith("tile.openstreetmap.org") || url.hostname.endsWith("basemaps.cartocdn.com")) {
+  if (url.hostname.endsWith("tile.openstreetmap.org")) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
-      if (hit) return hit;
+      // a imagem pra postar pede o mapa com permissão (cors); resposta "opaca" guardada não serve pra ela
+      if (hit && !(req.mode === "cors" && hit.type === "opaque")) return hit;
       try {
         const r = await fetch(req);
         if (r.ok) { c.put(req, r.clone()); limitar(TILES, MAX_TILES); }
