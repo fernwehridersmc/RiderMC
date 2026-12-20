@@ -235,7 +235,7 @@ function renderEstrada(t){
   $("vDiasList").innerHTML=dd.map(([d,k],i)=>`<div class="daykm"><span>Dia ${i+1} · ${fmtData(d)}</span><b>${fmtKm(k)} km</b></div>`).join("");
   $("vProfBox").hidden=!(st&&st.temE&&st.prof.length>2);
   if(st&&st.temE&&st.prof.length>2)$("vProf").innerHTML=profileChart(st.prof);
-  $("vEstNote").textContent=!st?((t.segs&&t.segs.length)?"Esta viagem foi importada numa versão antiga: importe o GPX de novo pra ver tempo e altitude.":"Sem trajeto: tempo, velocidade e altitude aparecem quando a viagem é gravada ou tem GPX."):
+  $("vEstNote").textContent=!st?(t.desenhada&&t.segs&&t.segs.length?"Trajeto traçado pelas estradas (estimado): sem tempo, velocidade e altitude.":(t.segs&&t.segs.length)?"Esta viagem foi importada numa versão antiga: importe o GPX de novo pra ver tempo e altitude.":"Sem trajeto: tempo, velocidade e altitude aparecem quando a viagem é gravada ou tem GPX."):
     [!st.temT?"Esse trajeto não tem horário: sem tempo e velocidade.":"",!st.temE?"Esse trajeto não tem altitude.":"","A máxima é a média de trechos de 20 segundos, pra não pegar salto do GPS."].filter(Boolean).join(" ");
 }
 function profileChart(pr){

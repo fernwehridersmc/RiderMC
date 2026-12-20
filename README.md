@@ -7,6 +7,7 @@ Projeto pessoal, feito por hobby.
 
 ## O que faz (versão 5)
 - Importa um ou vários arquivos GPX (viagem de vários dias = vários GPX numa viagem só)
+- Viagem já feita sem GPX: marca a saída, as paradas e a chegada (busca pelo nome ou toque no mapa) e o app traça o caminho pelas estradas (OSRM, grátis e sem chave). Fica marcado como estimado e dá pra editar depois
 - Mostra a rota no mapa (OpenStreetMap) e calcula km e datas
 - Paradas: toca no mapa (ou usa o GPS do celular), escolhe o tipo (posto, comida, ponto turístico, monumento, pernoite), escreve a observação, põe fotos e o link do vídeo
 - Paradas aparecem como marcos de km na linha do tempo da viagem

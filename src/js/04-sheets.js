@@ -345,7 +345,7 @@ let pickT=null;
 $("pickSearch").addEventListener("input",()=>{clearTimeout(pickT);const q=$("pickSearch").value.trim();if(q.length<3){$("pickResults").innerHTML="";return}
   pickT=setTimeout(async()=>{try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br,py,ar,uy&accept-language=pt-BR&q=${encodeURIComponent(q)}`);const j=await r.json();
     $("pickResults").innerHTML=j.map((x,i)=>`<button type="button" class="item" data-pr="${i}" style="min-height:52px"><span class="t"><b>${esc(x.name||x.display_name.split(",")[0])}</b><small>${esc(x.display_name)}</small></span></button>`).join("")||`<p class="note">Nada encontrado.</p>`;
-    $("pickResults").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const x=j[+b.dataset.pr];setPick(+x.lat,+x.lon);mapPick.setView([+x.lat,+x.lon],13);$("pickResults").innerHTML=""})}
+    $("pickResults").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const x=j[+b.dataset.pr];setPick(+x.lat,+x.lon);pickPt.nome=x.name||x.display_name.split(",")[0];mapPick.setView([+x.lat,+x.lon],13);$("pickResults").innerHTML=""})}
     catch(e){$("pickResults").innerHTML=`<p class="note">A busca precisa de internet. Dá pra tocar direto no mapa.</p>`}},500)});
 /* nome do lugar pela posição (internet); sem internet, só o estado pelo mapa offline */
 const geoCache=new Map();

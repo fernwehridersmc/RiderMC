@@ -63,19 +63,26 @@ async function desenharPelaEstrada(t){
 function renderReta(t){
   const box=$("vRetaBox");if(!box)return;
   if(t.planejada){box.hidden=true;return}
-  const tr=trechosRetos(t),semTrajeto=!(t.segs&&t.segs.length)&&pontosParaDesenhar(t);
+  const temTrajeto=!!(t.segs&&t.segs.length);
+  /* trajeto traçado pela estrada tem retas longas de verdade (rodovia sem curva): não é buraco do GPS */
+  const tr=t.desenhada?[]:trechosRetos(t);
   let h="";
   if(tr.length){const km=tr.reduce((a,g)=>a+g.d,0);
     h+=`<b>${tr.length===1?"Um trecho ficou em linha reta":plural(tr.length,"trecho ficou","trechos ficaram")+" em linha reta"} (${fmtKm(km)} km)</b>
     <p class="note">É o pedaço em que o GPS não gravou. O app pode buscar o caminho pelas estradas e encaixar no lugar, passando pelas paradas que ficam no meio. Fica marcado como estimado.</p>
     <button class="btn btn-ember btn-sm" type="button" id="vRetaBtn">Refazer pela estrada</button>`}
-  else if(semTrajeto){h+=`<b>Esta viagem não tem trajeto</b>
-    <p class="note">O app pode desenhar o caminho pelas estradas saindo de casa e passando pelas paradas e check-ins, na ordem do horário. Fica marcado como estimado.</p>
-    <button class="btn btn-ember btn-sm" type="button" id="vDesenharBtn">Desenhar pela estrada</button>`}
-  if(t.kmEstimado){h+=`${h?'<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">':""}<p class="note">Inclui ${fmtKm(t.kmEstimado)} km refeitos pela estrada (estimado), onde o GPS não gravou.</p>
+  else if(!temTrajeto){h+=`<b>Esta viagem não tem trajeto</b>
+    <p class="note">Marque a saída, as paradas e a chegada, e o app traça o caminho pelas estradas.${pontosParaDesenhar(t)?" Já começa com as paradas e check-ins desta viagem.":""} Fica marcado como estimado.</p>
+    <button class="btn btn-ember btn-sm" type="button" id="vDesenharBtn">${ic("route",18)}Montar trajeto pela estrada</button>`}
+  const sep=()=>h?'<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">':"";
+  if(t.desenhada&&temTrajeto){h+=`${sep()}<b>Trajeto traçado pelas estradas</b>
+    <p class="note">Uns ${fmtKm(gpsKm(t))} km pelo caminho das estradas (estimado), não gravados pelo GPS.${t.kmManual>0?` Nos números da viagem vale o que você digitou: ${fmtKm(t.kmManual)} km.`:""}</p>
+    <button class="btn btn-sm" type="button" id="vRotaEdit">${ic("edit",16)}Editar trajeto</button>`}
+  else if(t.kmEstimado){h+=`${sep()}<p class="note">Inclui ${fmtKm(t.kmEstimado)} km refeitos pela estrada (estimado), onde o GPS não gravou.</p>
     ${t.segsOriginais?`<button class="btn btn-sm btn-ghost" type="button" id="vRetaUndo">Desfazer</button>`:""}`}
   box.innerHTML=h;box.hidden=!h;
   if($("vRetaBtn"))$("vRetaBtn").onclick=e=>{e.target.disabled=true;refazerPelaEstrada(t).finally(()=>{if($("vRetaBtn"))$("vRetaBtn").disabled=false})};
-  if($("vDesenharBtn"))$("vDesenharBtn").onclick=e=>{e.target.disabled=true;desenharPelaEstrada(t).finally(()=>{if($("vDesenharBtn"))$("vDesenharBtn").disabled=false})};
+  if($("vDesenharBtn"))$("vDesenharBtn").onclick=()=>openRotaSheet(t.id);
+  if($("vRotaEdit"))$("vRotaEdit").onclick=()=>openRotaSheet(t.id);
   if($("vRetaUndo"))$("vRetaUndo").onclick=()=>desfazerEstrada(t);
 }

@@ -1567,7 +1567,8 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
       <button class="alert" type="button" id="novoGravar"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-rec"/></svg><span class="grow"><b>Gravar agora</b><small>O app grava o trajeto enquanto vocês rodam</small></span></button>
       <label class="alert file-btn" for="gpxNew"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-upload"/></svg><span class="grow"><b>Importar GPX</b><small>De outro app (Geo Tracker, Strava, Wikiloc). Vários dias de uma vez viram uma viagem só.</small></span><input id="gpxNew" type="file" multiple></label>
       <button class="alert" type="button" id="novoPlan"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-map"/></svg><span class="grow"><b>Planejar uma viagem</b><small>Roteiro, clima, autonomia, bagagem e revisão da moto</small></span></button>
-      <button class="alert" type="button" id="novoManual"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-edit"/></svg><span class="grow"><b>Registrar sem GPX</b><small>Só nome, datas e km</small></span></button>
+      <button class="alert" type="button" id="novoAntiga"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-route"/></svg><span class="grow"><b>Viagem já feita, sem GPX</b><small>Marque a saída, as paradas e a chegada: o app traça o caminho pelas estradas</small></span></button>
+      <button class="alert" type="button" id="novoManual"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-edit"/></svg><span class="grow"><b>Registrar só os números</b><small>Nome, datas e km, sem mapa</small></span></button>
     </div>
     <button class="btn" type="button" data-close>Fechar</button>
   </div>
@@ -1588,6 +1589,28 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
       <label class="full" for="tJunta" id="tJuntaLbl">Juntar com outra viagem<select id="tJunta"></select><span class="hint">Ex.: ida e volta gravadas separadas. Trajeto, paradas e gastos vêm pra esta viagem.</span></label>
       <div class="full row"><button class="btn btn-ember grow" type="submit">Salvar</button><button class="btn" type="button" data-close>Cancelar</button></div>
       <div class="full row" id="tDelRow"><button class="btn btn-danger btn-sm" type="button" id="tDel">Apagar viagem</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== folha: viagem já feita / trajeto pela estrada ===== -->
+<div class="sheet" id="shRota" hidden role="dialog" aria-modal="true" aria-labelledby="shRotaT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shRotaT">Viagem já feita</h3>
+    <p class="note" id="rtIntro"></p>
+    <form class="f" id="fRota">
+      <label class="full rtNovo" for="rtNome">Nome da viagem<input id="rtNome" type="text" placeholder="Se deixar vazio: Saída → Chegada"></label>
+      <label class="rtNovo" for="rtIni">Saída<input id="rtIni" type="date"></label>
+      <label class="rtNovo" for="rtFim">Volta<input id="rtFim" type="date"></label>
+      <div class="full section" style="gap:6px"><span class="hint">Caminho</span>
+        <div class="list" id="rtPts" style="gap:6px"></div>
+        <button class="btn btn-sm" type="button" id="rtAdd" style="align-self:flex-start"><svg width="18" height="18"><use href="#i-plus"/></svg>Adicionar parada no caminho</button></div>
+      <label class="full check" for="rtVolta"><input id="rtVolta" type="checkbox"><span>Voltaram pra saída (ida e volta)</span></label>
+      <div class="full section" style="gap:6px"><div class="map" id="mapRota" style="height:40vh;min-height:260px" role="region" aria-label="Prévia do caminho pelas estradas"></div>
+        <p class="loc" id="rtStatus"></p></div>
+      <label class="full check" for="rtParadas"><input id="rtParadas" type="checkbox" checked><span>Salvar as paradas do caminho como paradas da viagem (dá pra pôr fotos e observação depois)</span></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit" id="rtSalvar" disabled>Salvar viagem</button><button class="btn" type="button" data-close>Cancelar</button></div>
     </form>
   </div>
 </div>
@@ -1872,7 +1895,7 @@ const BR_UF={"AC":{"n":"Acre","r":[[[-73.61,-7.2],[-72.66,-7.62],[-70.37,-8.14],
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.2";
+const APP_VER="2.3";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -2617,7 +2640,7 @@ function renderEstrada(t){
   $("vDiasList").innerHTML=dd.map(([d,k],i)=>`<div class="daykm"><span>Dia ${i+1} · ${fmtData(d)}</span><b>${fmtKm(k)} km</b></div>`).join("");
   $("vProfBox").hidden=!(st&&st.temE&&st.prof.length>2);
   if(st&&st.temE&&st.prof.length>2)$("vProf").innerHTML=profileChart(st.prof);
-  $("vEstNote").textContent=!st?((t.segs&&t.segs.length)?"Esta viagem foi importada numa versão antiga: importe o GPX de novo pra ver tempo e altitude.":"Sem trajeto: tempo, velocidade e altitude aparecem quando a viagem é gravada ou tem GPX."):
+  $("vEstNote").textContent=!st?(t.desenhada&&t.segs&&t.segs.length?"Trajeto traçado pelas estradas (estimado): sem tempo, velocidade e altitude.":(t.segs&&t.segs.length)?"Esta viagem foi importada numa versão antiga: importe o GPX de novo pra ver tempo e altitude.":"Sem trajeto: tempo, velocidade e altitude aparecem quando a viagem é gravada ou tem GPX."):
     [!st.temT?"Esse trajeto não tem horário: sem tempo e velocidade.":"",!st.temE?"Esse trajeto não tem altitude.":"","A máxima é a média de trechos de 20 segundos, pra não pegar salto do GPS."].filter(Boolean).join(" ");
 }
 function profileChart(pr){
@@ -3085,7 +3108,7 @@ let pickT=null;
 $("pickSearch").addEventListener("input",()=>{clearTimeout(pickT);const q=$("pickSearch").value.trim();if(q.length<3){$("pickResults").innerHTML="";return}
   pickT=setTimeout(async()=>{try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br,py,ar,uy&accept-language=pt-BR&q=${encodeURIComponent(q)}`);const j=await r.json();
     $("pickResults").innerHTML=j.map((x,i)=>`<button type="button" class="item" data-pr="${i}" style="min-height:52px"><span class="t"><b>${esc(x.name||x.display_name.split(",")[0])}</b><small>${esc(x.display_name)}</small></span></button>`).join("")||`<p class="note">Nada encontrado.</p>`;
-    $("pickResults").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const x=j[+b.dataset.pr];setPick(+x.lat,+x.lon);mapPick.setView([+x.lat,+x.lon],13);$("pickResults").innerHTML=""})}
+    $("pickResults").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const x=j[+b.dataset.pr];setPick(+x.lat,+x.lon);pickPt.nome=x.name||x.display_name.split(",")[0];mapPick.setView([+x.lat,+x.lon],13);$("pickResults").innerHTML=""})}
     catch(e){$("pickResults").innerHTML=`<p class="note">A busca precisa de internet. Dá pra tocar direto no mapa.</p>`}},500)});
 /* nome do lugar pela posição (internet); sem internet, só o estado pelo mapa offline */
 const geoCache=new Map();
@@ -4202,22 +4225,170 @@ async function desenharPelaEstrada(t){
 function renderReta(t){
   const box=$("vRetaBox");if(!box)return;
   if(t.planejada){box.hidden=true;return}
-  const tr=trechosRetos(t),semTrajeto=!(t.segs&&t.segs.length)&&pontosParaDesenhar(t);
+  const temTrajeto=!!(t.segs&&t.segs.length);
+  /* trajeto traçado pela estrada tem retas longas de verdade (rodovia sem curva): não é buraco do GPS */
+  const tr=t.desenhada?[]:trechosRetos(t);
   let h="";
   if(tr.length){const km=tr.reduce((a,g)=>a+g.d,0);
     h+=`<b>${tr.length===1?"Um trecho ficou em linha reta":plural(tr.length,"trecho ficou","trechos ficaram")+" em linha reta"} (${fmtKm(km)} km)</b>
     <p class="note">É o pedaço em que o GPS não gravou. O app pode buscar o caminho pelas estradas e encaixar no lugar, passando pelas paradas que ficam no meio. Fica marcado como estimado.</p>
     <button class="btn btn-ember btn-sm" type="button" id="vRetaBtn">Refazer pela estrada</button>`}
-  else if(semTrajeto){h+=`<b>Esta viagem não tem trajeto</b>
-    <p class="note">O app pode desenhar o caminho pelas estradas saindo de casa e passando pelas paradas e check-ins, na ordem do horário. Fica marcado como estimado.</p>
-    <button class="btn btn-ember btn-sm" type="button" id="vDesenharBtn">Desenhar pela estrada</button>`}
-  if(t.kmEstimado){h+=`${h?'<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">':""}<p class="note">Inclui ${fmtKm(t.kmEstimado)} km refeitos pela estrada (estimado), onde o GPS não gravou.</p>
+  else if(!temTrajeto){h+=`<b>Esta viagem não tem trajeto</b>
+    <p class="note">Marque a saída, as paradas e a chegada, e o app traça o caminho pelas estradas.${pontosParaDesenhar(t)?" Já começa com as paradas e check-ins desta viagem.":""} Fica marcado como estimado.</p>
+    <button class="btn btn-ember btn-sm" type="button" id="vDesenharBtn">${ic("route",18)}Montar trajeto pela estrada</button>`}
+  const sep=()=>h?'<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">':"";
+  if(t.desenhada&&temTrajeto){h+=`${sep()}<b>Trajeto traçado pelas estradas</b>
+    <p class="note">Uns ${fmtKm(gpsKm(t))} km pelo caminho das estradas (estimado), não gravados pelo GPS.${t.kmManual>0?` Nos números da viagem vale o que você digitou: ${fmtKm(t.kmManual)} km.`:""}</p>
+    <button class="btn btn-sm" type="button" id="vRotaEdit">${ic("edit",16)}Editar trajeto</button>`}
+  else if(t.kmEstimado){h+=`${sep()}<p class="note">Inclui ${fmtKm(t.kmEstimado)} km refeitos pela estrada (estimado), onde o GPS não gravou.</p>
     ${t.segsOriginais?`<button class="btn btn-sm btn-ghost" type="button" id="vRetaUndo">Desfazer</button>`:""}`}
   box.innerHTML=h;box.hidden=!h;
   if($("vRetaBtn"))$("vRetaBtn").onclick=e=>{e.target.disabled=true;refazerPelaEstrada(t).finally(()=>{if($("vRetaBtn"))$("vRetaBtn").disabled=false})};
-  if($("vDesenharBtn"))$("vDesenharBtn").onclick=e=>{e.target.disabled=true;desenharPelaEstrada(t).finally(()=>{if($("vDesenharBtn"))$("vDesenharBtn").disabled=false})};
+  if($("vDesenharBtn"))$("vDesenharBtn").onclick=()=>openRotaSheet(t.id);
+  if($("vRotaEdit"))$("vRotaEdit").onclick=()=>openRotaSheet(t.id);
   if($("vRetaUndo"))$("vRetaUndo").onclick=()=>desfazerEstrada(t);
 }
+
+/* ================= viagem já feita, sem GPX: montar o trajeto pela estrada =================
+   Marca a saída, as paradas e a chegada (buscando pelo nome ou tocando no mapa) e o app traça
+   o caminho pelas estradas com o OSRM (gratuito, sem chave). Serve também pra editar depois
+   e pra dar trajeto a uma viagem que ficou sem nenhum. O trajeto fica marcado como estimado. */
+let rotaEd=null,mapRota=null,layRota=null,rotaSeq=0,rotaT=null;
+const ptOk=p=>p&&p.lat!=null&&isFinite(p.lat);
+function rotaPontoCasa(){return{lat:casa()[0],lon:casa()[1],nome:DB.perfil.casaNome||"Casa"}}
+/* nome curto pra montar o nome da viagem: "Urubici - SC" vira "Urubici" */
+const nomeCurto=s=>String(s||"").split(/\s[-–]\s|,/)[0].trim();
+/* pontos de partida ao editar uma viagem: a rota salva, ou as paradas e check-ins dela na ordem do horário */
+function rotaPontosIniciais(t){
+  if(t&&t.rota&&Array.isArray(t.rota.pts)&&t.rota.pts.length)return t.rota.pts.map(p=>({...p}));
+  const out=[rotaPontoCasa()];
+  if(t){const ps=sortedStops(t).filter(s=>s.lat!=null).map(s=>({lat:s.lat,lon:s.lon,nome:s.nome||tipo(s.tipo).nome,paradaId:s.id,o:(s.data||"")+(s.hora||"")}))
+      .concat(DB.checkins.filter(c=>c.viagemId===t.id&&c.lat!=null).map(c=>({lat:c.lat,lon:c.lon,nome:c.nome||c.cidade||"Check-in",o:(c.data||"")+(c.hora||"")})));
+    ps.sort((a,b)=>a.o.localeCompare(b.o));ps.forEach(p=>{delete p.o;out.push(p)});
+    if(out.length>2&&hav(casa(),[out[1].lat,out[1].lon])<=5)out.shift(); /* a primeira parada já é em casa */
+  }
+  if(out.length<2)out.push({lat:null,lon:null,nome:""});
+  return out;
+}
+function openRotaSheet(id){
+  const t=id?DB.viagens.find(v=>v.id===id):null;
+  rotaEd={id:t?t.id:null,pts:rotaPontosIniciais(t),volta:!!(t&&t.rota&&t.rota.volta),rota:null,legs:[],ok:false};
+  const novo=!t;
+  $("shRotaT").textContent=novo?"Viagem já feita":"Trajeto pela estrada";
+  $("rtIntro").textContent=novo?"Marque de onde saíram, onde pararam e onde chegaram. O app traça o caminho pelas estradas no mapa.":"Ajuste a saída, as paradas e a chegada. O app traça de novo o caminho pelas estradas.";
+  document.querySelectorAll("#fRota .rtNovo").forEach(el=>el.hidden=!novo);
+  $("rtNome").value="";$("rtIni").value=todayISO();$("rtFim").value="";$("rtIni").required=novo;
+  $("rtVolta").checked=rotaEd.volta;
+  $("rtParadas").checked=novo||!!(t&&t.rota&&t.rota.paradas);
+  $("rtSalvar").textContent=novo?"Salvar viagem":"Salvar trajeto";
+  openSheet("shRota");
+  if(!mapRota){mapRota=mkMap($("mapRota"));layRota=L.layerGroup().addTo(mapRota)}
+  setTimeout(()=>{mapRota.invalidateSize();renderRotaEd(true)},60);
+}
+function renderRotaPts(){
+  const P=rotaEd.pts,n=P.length;let li=0,antes=false;
+  $("rtPts").innerHTML=P.map((p,i)=>{
+    const papel=i===0?"Saída":i===n-1?"Chegada":"Parada "+i;
+    const k=i===0?"S":i===n-1?"C":String(i);
+    let leg="";if(ptOk(p)){if(antes){const km=rotaEd.legs[li++];if(rotaEd.ok&&km!=null)leg=`<div class="leg">↓ ${fmtKm1(km)} km pela estrada</div>`}antes=true}
+    return leg+`<div class="dest"><span class="k"${i===0?' style="background:var(--pine)"':i===n-1?' style="background:var(--ember);color:var(--ember-ink)"':""}>${k}</span>
+      <button type="button" class="t rtPick" data-pk="${i}" style="all:unset;flex:1;min-width:0;cursor:pointer"><b style="display:block;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ptOk(p)?esc(p.nome||"Ponto no mapa"):`<span style="color:var(--ember)">Escolher ${papel.toLowerCase()}</span>`}</b><small style="display:block;color:var(--muted);font-size:13px">${papel}${ptOk(p)?" · toque pra trocar":""}</small></button>
+      <button type="button" data-up="${i}" aria-label="Subir"${i===0?" disabled":""}>↑</button><button type="button" data-dn="${i}" aria-label="Descer"${i===n-1?" disabled":""}>↓</button><button type="button" data-rm="${i}" aria-label="Tirar do caminho"${n<=2?" disabled":""}>✕</button></div>`}).join("")
+    +(rotaEd.volta&&ptOk(P[0])?`<div class="leg">↓ volta pra ${esc(nomeCurto(P[0].nome)||"saída")}${rotaEd.ok&&rotaEd.legs[li]!=null?` · ${fmtKm1(rotaEd.legs[li])} km`:""}</div>`:"");
+  const L$=s=>$("rtPts").querySelectorAll(s);
+  L$("[data-pk]").forEach(b=>b.onclick=()=>escolherPonto(+b.dataset.pk));
+  const mv=(i,j)=>{[P[i],P[j]]=[P[j],P[i]];renderRotaEd()};
+  L$("[data-up]").forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));
+  L$("[data-dn]").forEach(b=>b.onclick=()=>mv(+b.dataset.dn,+b.dataset.dn+1));
+  L$("[data-rm]").forEach(b=>b.onclick=()=>{if(P.length<=2)return;P.splice(+b.dataset.rm,1);renderRotaEd()});
+}
+function escolherPonto(i,novo){
+  const P=rotaEd.pts,n=P.length,papel=i===0?"a saída":i===n-1?"a chegada":"a parada";
+  const tinha=ptOk(P[i]),alvo=P[i];
+  openPick(tinha?P[i]:null,async pt=>{
+    let nome=pt.nome||"";
+    P[i]={...P[i],lat:pt.lat,lon:pt.lon,nome:nome||"Buscando o nome…"};renderRotaEd();
+    if(!nome){const r=await nomeDoLugar(pt.lat,pt.lon);nome=(r&&(r.cidade?r.cidade+(r.uf?" - "+r.uf:""):r.nome))||"Ponto no mapa";
+      if(P[i]&&P[i].lat===pt.lat)P[i].nome=nome;renderRotaPts()}
+  },`Escolha ${papel}`);
+  /* parada nova que ficou sem lugar (cancelou a escolha) sai da lista */
+  if(novo)$("shPick").addEventListener("fechou",()=>{const j=P.indexOf(alvo);if(rotaEd&&j>=0&&!ptOk(alvo)&&P.length>2){P.splice(j,1);renderRotaEd()}},{once:true});
+}
+$("rtAdd").onclick=()=>{const P=rotaEd.pts;const i=Math.max(1,P.length-1);P.splice(i,0,{lat:null,lon:null,nome:""});renderRotaEd();escolherPonto(i,true)};
+$("rtVolta").onchange=()=>{rotaEd.volta=$("rtVolta").checked;renderRotaEd()};
+function rotaWaypoints(){const ps=rotaEd.pts.filter(ptOk).map(p=>[p.lat,p.lon]);if(rotaEd.volta&&ps.length>=2)ps.push(ps[0]);return ps}
+/* pede o caminho ao OSRM; devolve o traçado e os km de cada trecho */
+async function rotaOSRM(pts){
+  const url=OSRM+pts.map(p=>`${(+p[1]).toFixed(5)},${(+p[0]).toFixed(5)}`).join(";")+"?overview=full&geometries=geojson";
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),25000);
+  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();
+    if(j.code!=="Ok"||!j.routes||!j.routes[0])throw new Error(j.code||"sem rota");const R=j.routes[0];
+    return{coords:simplify(R.geometry.coordinates.map(c=>[+c[1].toFixed(5),+c[0].toFixed(5)]),30,4000),legs:(R.legs||[]).map(l=>l.distance/1000),km:R.distance/1000}}
+  finally{clearTimeout(tm)}
+}
+function rotaStatus(txt,cls,retry){const el=$("rtStatus");el.innerHTML=esc(txt)+(retry?` <button type="button" class="btn btn-sm" id="rtRetry" style="margin-left:6px">Tentar de novo</button>`:"");el.className="loc"+(cls?" "+cls:"");
+  if(retry)$("rtRetry").onclick=()=>renderRotaEd()}
+function desenharRotaPreview(){
+  layRota.clearLayers();const ps=rotaEd.pts.filter(ptOk);const all=[];
+  if(rotaEd.ok&&rotaEd.rota){drawRoute(layRota,[rotaEd.rota],"#FF6A3D",{w:5});rotaEd.rota.forEach(p=>all.push(p))}
+  else if(ps.length>=2){const line=rotaWaypoints();L.polyline(line,{color:"#FF6A3D",weight:3,dashArray:"7 8",opacity:.9,interactive:false}).addTo(layRota)}
+  const n=rotaEd.pts.length;
+  rotaEd.pts.forEach((p,i)=>{if(!ptOk(p))return;all.push([p.lat,p.lon]);
+    const bg=i===0?"var(--pine)":i===n-1?"var(--ember)":"#0D1416",k=i===0?"S":i===n-1?"C":i;
+    L.marker([p.lat,p.lon],{icon:L.divIcon({className:"",html:`<div class="monpin" style="background:${bg}">${k}</div>`,iconSize:[24,24],iconAnchor:[12,12]}),title:p.nome||"",interactive:false}).addTo(layRota)});
+  if(all.length)setTimeout(()=>{if(all.length===1)mapRota.setView(all[0],11);else mapRota.fitBounds(L.latLngBounds(all),{padding:[24,24],maxZoom:14})},20);
+}
+/* mudou algum ponto: desenha na hora e busca o caminho pelas estradas logo depois */
+function renderRotaEd(imediato){
+  rotaEd.ok=false;rotaEd.rota=null;rotaEd.legs=[];
+  renderRotaPts();desenharRotaPreview();
+  const ws=rotaWaypoints();$("rtSalvar").disabled=true;
+  if(ws.length<2){rotaStatus(ptOk(rotaEd.pts[0])?"Escolha a chegada pra traçar o caminho.":"Escolha a saída e a chegada pra traçar o caminho.");return}
+  if(ws.length>25){rotaStatus("São pontos demais: o caminho aceita até 24 paradas.","");return}
+  if(!navigator.onLine){rotaStatus("Sem internet: o traçado pelas estradas precisa de sinal. Os pontos ficam marcados.","",true);return}
+  rotaStatus("Traçando o caminho pelas estradas…");
+  clearTimeout(rotaT);const seq=++rotaSeq;
+  rotaT=setTimeout(async()=>{
+    try{const r=await rotaOSRM(ws);if(seq!==rotaSeq||!rotaEd)return;
+      if(r.coords.length<2)throw new Error("rota vazia");
+      rotaEd.rota=r.coords;rotaEd.legs=r.legs;rotaEd.km=r.km;rotaEd.ok=true;
+      renderRotaPts();desenharRotaPreview();$("rtSalvar").disabled=false;
+      rotaStatus(`Uns ${fmtKm(r.km)} km pelas estradas (estimado). Confira no mapa.`,"ok")}
+    catch(e){if(seq!==rotaSeq)return;rotaStatus("Não consegui traçar o caminho agora.","",true)}
+  },imediato?0:500);
+}
+/* parada criada pelo trajeto: só é apagada sozinha se ninguém escreveu nada nela */
+const paradaVazia=s=>s&&s.daRota&&!(s.fotos&&s.fotos.length)&&!s.obs&&!s.video&&!s.fav;
+$("fRota").addEventListener("submit",e=>{
+  e.preventDefault();if(!rotaEd||!rotaEd.ok||!rotaEd.rota)return;
+  const P=rotaEd.pts.filter(ptOk),novo=!rotaEd.id;
+  let t=novo?null:DB.viagens.find(v=>v.id===rotaEd.id);if(!novo&&!t)return;
+  if(novo){const ini=$("rtIni").value;if(!ini){$("rtIni").focus();return}
+    let fim=$("rtFim").value||ini;const ord=[ini,fim].sort();
+    const nome=$("rtNome").value.trim()||`${nomeCurto(P[0].nome)||"Saída"} → ${nomeCurto(P[P.length-1].nome)||"Chegada"}`;
+    t={id:uid("v"),nome,inicio:ord[0],fim:ord[1],notas:"",cor:nextColor(),segs:[],kmManual:null,paradas:[],criado:Date.now()};DB.viagens.push(t)}
+  const comParadas=$("rtParadas").checked;t.paradas=t.paradas||[];
+  /* paradas do meio do caminho */
+  const meio=P.slice(1,-1),usadas=new Set();
+  for(const p of meio){
+    let s=p.paradaId&&t.paradas.find(x=>x.id===p.paradaId);
+    if(s){if(s.daRota||s.lat==null){s.lat=p.lat;s.lon=p.lon}if(s.daRota&&p.nome)s.nome=p.nome;usadas.add(s.id);continue}
+    if(!comParadas){delete p.paradaId;continue}
+    s={id:uid("p"),tipo:"outro",nome:p.nome&&p.nome!=="Buscando o nome…"?p.nome:"",obs:"",data:t.inicio||todayISO(),hora:"",lat:p.lat,lon:p.lon,km:null,fotos:[],video:"",criado:Date.now(),daRota:true};
+    t.paradas.push(s);p.paradaId=s.id;usadas.add(s.id);
+  }
+  /* parada que saiu do caminho: apaga se foi o trajeto que criou e está vazia */
+  const antes=(t.rota&&t.rota.pts||[]).map(p=>p.paradaId).filter(Boolean);
+  t.paradas=t.paradas.filter(s=>!(antes.includes(s.id)&&!usadas.has(s.id)&&paradaVazia(s)));
+  P.forEach(p=>{if(p.paradaId&&!t.paradas.some(s=>s.id===p.paradaId))delete p.paradaId});
+  t.segs=[rotaEd.rota];t.kmEstimado=+rotaEd.km.toFixed(1);t.desenhada=true;delete t.segsOriginais;
+  t.rota={pts:P.map(p=>({lat:p.lat,lon:p.lon,nome:p.nome==="Buscando o nome…"?"":p.nome||"",...(p.paradaId?{paradaId:p.paradaId}:{})})),volta:rotaEd.volta,paradas:comParadas};
+  recomputeStopKm(t);save();closeSheet("shRota");rotaEd=null;
+  toast(novo?`Viagem salva: ${fmtKm(gpsKm(t))} km pelas estradas (estimado).`:"Trajeto salvo pelas estradas (estimado).",4500);
+  if(novo)openTrip(t.id);else renderTrip();
+});
+$("shRota").addEventListener("fechou",()=>{rotaSeq++;clearTimeout(rotaT)});
+$("novoAntiga").onclick=()=>{closeSheet("shNovo");openRotaSheet(null)};
 
 })();
 </script>
