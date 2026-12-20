@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.5";
+const APP_VER="2.13";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());

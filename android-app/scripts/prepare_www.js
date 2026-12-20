@@ -13,5 +13,7 @@ fs.copyFileSync(path.join(app, "node_modules", "@capacitor", "core", "dist", "ca
 let html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 if (!html.includes("</head>")) throw new Error("index.html sem </head>");
 html = html.replace("</head>", '<script src="capacitor.js"></script>\n</head>');
+// número da versão do APK = o mesmo do lançamento no GitHub (2.<número da execução>)
+if (process.env.BUILD_NUMBER) html = html.replace(/const APP_VER="[^"]*"/, `const APP_VER="2.${process.env.BUILD_NUMBER}"`);
 fs.writeFileSync(path.join(www, "index.html"), html);
 console.log("www pronto com capacitor.js");

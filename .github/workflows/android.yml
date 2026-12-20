@@ -41,6 +41,8 @@ jobs:
         run: npm ci
 
       - name: Copiar o app (index.html) pro projeto
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
         run: npm run prepare-www
 
       - name: Gerar projeto Android
