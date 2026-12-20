@@ -468,10 +468,53 @@
     <div class="list">
       <button class="alert" type="button" id="novoGravar"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-rec"/></svg><span class="grow"><b>Gravar agora</b><small>O app grava o trajeto enquanto vocês rodam</small></span></button>
       <label class="alert file-btn" for="gpxNew"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-upload"/></svg><span class="grow"><b>Importar GPX</b><small>De outro app (Geo Tracker, Strava, Wikiloc). Vários dias de uma vez viram uma viagem só.</small></span><input id="gpxNew" type="file" multiple></label>
+      <button class="alert" type="button" id="novoLinha"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-route"/></svg><span class="grow"><b>Da Linha do tempo do Google</b><small>Viagem que não foi gravada: o caminho vem do histórico do Google Maps</small></span></button>
       <button class="alert" type="button" id="novoPlan"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-map"/></svg><span class="grow"><b>Planejar uma viagem</b><small>Roteiro, clima, autonomia, bagagem e revisão da moto</small></span></button>
       <button class="alert" type="button" id="novoAntiga"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-route"/></svg><span class="grow"><b>Viagem já feita, sem GPX</b><small>Marque a saída, as paradas e a chegada: o app traça o caminho pelas estradas</small></span></button>
       <button class="alert" type="button" id="novoManual"><svg width="26" height="26" style="color:var(--ember)"><use href="#i-edit"/></svg><span class="grow"><b>Registrar só os números</b><small>Nome, datas e km, sem mapa</small></span></button>
     </div>
+    <button class="btn" type="button" data-close>Fechar</button>
+  </div>
+</div>
+
+<!-- ===== folha: importar da Linha do tempo do Google ===== -->
+<div class="sheet" id="shLinha" hidden role="dialog" aria-modal="true" aria-labelledby="shLinhaT">
+  <div class="panel">
+    <div class="grab"></div>
+    <h3 id="shLinhaT">Linha do tempo do Google</h3>
+    <div class="section" id="lnPasso1">
+      <p class="note">O app lê o arquivo que o Google Maps exporta, você escolhe o dia e a viagem fica pronta com o caminho no mapa. O arquivo é lido aqui no celular: nada é enviado.</p>
+      <label class="btn btn-ember file-btn" for="lnFile" id="lnFileLbl"><svg width="22" height="22"><use href="#i-upload"/></svg><span id="lnFileTxt">Escolher o arquivo Timeline.json</span><input id="lnFile" type="file" accept=".json,application/json" multiple></label>
+      <div class="warnbox" id="lnErro" hidden></div>
+      <details class="lnajuda"><summary>Como baixar o arquivo</summary>
+        <ol>
+          <li>No Android, abra <b>Configurações</b> &gt; <b>Localização</b> &gt; <b>Serviços de localização</b> &gt; <b>Linha do tempo</b>.</li>
+          <li>Toque em <b>Exportar dados da Linha do tempo</b> e salve (normalmente vai para Downloads com o nome Timeline.json).</li>
+          <li>Volte aqui e escolha esse arquivo.</li>
+        </ol>
+        <p class="note">No iPhone: Google Maps &gt; foto do perfil &gt; Configurações &gt; Configurações pessoais &gt; Linha do tempo &gt; Exportar. Também lê os arquivos antigos do Google Takeout (Records.json e os arquivos de cada mês).</p>
+      </details>
+    </div>
+    <div class="section" id="lnPasso2" hidden>
+      <p class="note" id="lnResumo"></p>
+      <div class="chips scroll" id="lnAnos"></div>
+      <div class="list" id="lnDias"></div>
+      <button class="btn btn-sm btn-ghost" type="button" id="lnOutroArq">Escolher outro arquivo</button>
+    </div>
+    <form class="f" id="lnForm" hidden>
+      <div class="full lnmapa" id="lnMapa"></div>
+      <p class="full hint" id="lnInfo"></p>
+      <div class="full section" style="gap:6px"><span class="hint">Viagem de mais de um dia? Toque nos outros dias</span><div class="chips" id="lnDiasSel"></div></div>
+      <label class="full" for="lnNome">Nome da viagem<input id="lnNome" type="text" placeholder="Ex.: Serra do Rio do Rastro"></label>
+      <label for="lnDe">Saída<input id="lnDe" type="time"></label>
+      <label for="lnAte">Chegada<input id="lnAte" type="time"></label>
+      <span class="full hint">O app já tira o tempo parado antes de sair e depois de chegar. Ajuste se quiser só um pedaço do dia.</span>
+      <label class="full check" for="lnEstrada"><input id="lnEstrada" type="checkbox">Seguir pelas estradas</label>
+      <span class="full hint" id="lnEstradaHint" style="margin-top:-8px"></span>
+      <span class="full hint" style="margin-top:-8px">Liga os pontos do Google pelo caminho das estradas (precisa de internet nessa hora). Fica marcado como estimado e dá pra desfazer na viagem.</span>
+      <label class="full" for="lnDestino">Colocar em<select id="lnDestino"></select><span class="hint">Se você já registrou essa viagem sem trajeto, escolha ela aqui que o caminho entra nela.</span></label>
+      <div class="full row"><button class="btn btn-ember grow" type="submit" id="lnCriar">Criar viagem</button><button class="btn" type="button" id="lnVoltar">Outro dia</button></div>
+    </form>
     <button class="btn" type="button" data-close>Fechar</button>
   </div>
 </div>

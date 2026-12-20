@@ -66,3 +66,10 @@ O `sw.js` guarda o app e os pedaços de mapa já vistos. Sem sinal, o app abre n
 - Novo modelo na Imagem pra postar: o mapa de verdade da região fica no fundo (OpenStreetMap escurecido, com o crédito no canto), a rota por cima e até 3 fotos escolhidas da galeria do celular.
 - Com 1 ou 2 fotos os quadros se ajustam à largura; sem foto, a rota ganha mais espaço. Sem internet, cai no fundo de curvas de nível.
 - O modelo antigo continua como "Clássico".
+
+## Versão 2.4 (dez/2026): Linha do tempo do Google
+- Nova viagem → **Da Linha do tempo do Google**: escolhe o arquivo `Timeline.json` que o Google Maps exporta (Android: Configurações > Localização > Serviços de localização > Linha do tempo > Exportar dados da Linha do tempo), toca no dia e a viagem fica pronta com o caminho no mapa.
+- Lê também o formato do iPhone e os arquivos antigos do Google Takeout (`Records.json` e os arquivos de cada mês).
+- Corta sozinho o tempo parado antes de sair e depois de chegar (dá pra ajustar a hora), junta dias seguidos numa viagem só e pode colocar o caminho numa viagem que já foi registrada sem trajeto.
+- "Seguir pelas estradas": liga os pontos do Google pelo caminho das estradas (OSRM, grátis, sem chave). Fica marcado como estimado, com Desfazer.
+- O arquivo é lido no celular; nada é enviado. Código em `src/js/10-timeline.js`.

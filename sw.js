@@ -1,6 +1,6 @@
 // Fernweh Viagens — service worker: deixa o app abrir sem internet
 // e guarda os pedaços de mapa já vistos para quando faltar sinal na estrada.
-const VERSAO = "v13";
+const VERSAO = "v14";
 const APP = "app-" + VERSAO;
 const TILES = "tiles-v3";
 const FONTES = "fontes-v1";

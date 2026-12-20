@@ -435,3 +435,10 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
 .albhead span{color:var(--muted);font-size:13px;white-space:nowrap}
 .vnav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;border:0;border-radius:12px;background:rgba(0,0,0,.45);color:#fff;font:700 34px/1 var(--body);cursor:pointer}
 .vnav.prev{left:8px}.vnav.next{right:8px}
+
+/* Linha do tempo do Google */
+.lnmapa{height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.lnajuda{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--surface)}
+.lnajuda summary{font-weight:800;cursor:pointer;min-height:28px;display:flex;align-items:center}
+.lnajuda ol{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.file-btn.busy{opacity:.7;pointer-events:none}
