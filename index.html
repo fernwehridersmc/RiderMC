@@ -1043,6 +1043,15 @@ input.badval{border-color:var(--bad);background:var(--bad-soft)}
 .post .t small{color:var(--muted);font-size:13px}
 .artwrap{display:flex;justify-content:center;background:var(--surface-3);border-radius:var(--r);padding:14px}
 .artwrap canvas{width:100%;max-width:360px;height:auto;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:360px}
+.slot{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--surface-3);border:2px dashed var(--line,rgba(127,127,127,.35))}
+.slot.cheio{border:3px solid var(--ember)}
+.slot>button.pick{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:13px;font-weight:700}
+.slot>button.pick b{font-size:30px;line-height:1;color:var(--ember);font-weight:800}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot>button.rm{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(6,9,10,.78);color:#fff;font-size:19px;line-height:30px;padding:0;cursor:pointer}
+.artwrap{position:relative}
+.artload{position:absolute;top:22px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(6,9,10,.82);color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px;pointer-events:none}
 .picks{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .picks button{flex-shrink:0;width:66px;height:66px;padding:0;border-radius:10px;overflow:hidden;border:3px solid transparent;background:var(--surface-3);cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}
 .picks button[aria-pressed="true"]{border-color:var(--ember)}
@@ -1461,10 +1470,13 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
   <section class="screen" id="scr-arte" hidden aria-labelledby="t-arte">
     <button class="back" type="button" id="artBack"><svg width="20" height="20"><use href="#i-back"/></svg>Viagem</button>
     <h3 id="t-arte">Imagem pra postar</h3>
+    <div class="chips" id="artModelo" role="group" aria-label="Modelo"></div>
     <div class="chips" id="artFmt" role="group" aria-label="Formato"></div>
-    <div class="section" style="gap:6px"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
+    <div class="section" style="gap:6px" id="artFundoBox"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
+    <div class="section" style="gap:6px" id="artSlotsBox" hidden><span class="hint">Suas fotos (até 3, escolha da galeria)</span><div class="slots" id="artSlots"></div>
+      <input id="artSlotFile" type="file" accept="image/*" hidden></div>
     <div class="chips" id="artOpts" role="group" aria-label="O que mostrar"></div>
-    <div class="artwrap"><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
+    <div class="artwrap" id="artWrap"><span class="artload" id="artLoad" hidden>Carregando o mapa…</span><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
     <div class="row">
       <button class="btn btn-ember grow" type="button" id="artShare">Compartilhar</button>
       <button class="btn grow" type="button" id="artSave">Salvar imagem</button>
@@ -1860,7 +1872,7 @@ const BR_UF={"AC":{"n":"Acre","r":[[[-73.61,-7.2],[-72.66,-7.62],[-70.37,-8.14],
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.1";
+const APP_VER="2.2";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -3543,30 +3555,108 @@ $("fPost").addEventListener("submit",e=>{
 
 /* ================= imagem pra postar ================= */
 let artTripId=null,artFoto=null,artFmt="story",artShow={alt:true,gasto:false,paradas:true};
+let artModelo=(()=>{try{return localStorage.getItem("fw-art-modelo")||"mapa"}catch(e){return"mapa"}})();
+const artSlots={};let artSlotIdx=0,artTok=0;
 let logoImg=null;
 function loadLogo(){return new Promise(res=>{if(logoImg)return res(logoImg);const i=new Image();i.onload=()=>{logoImg=i;res(i)};i.onerror=()=>res(null);i.src="assets/icon-512.png"})}
 function loadImg(u){return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=u})}
 $("artBack").onclick=()=>{curId=artTripId;go("viagem")};
+function slotsDe(id){return artSlots[id]||(artSlots[id]=[null,null,null])}
+function renderSlots(){
+  const sl=slotsDe(artTripId);const box=$("artSlots");box.innerHTML="";
+  sl.forEach((it,i)=>{const d=document.createElement("div");d.className="slot"+(it?" cheio":"");
+    const b=document.createElement("button");b.type="button";b.className="pick";
+    if(it){b.setAttribute("aria-label",`Trocar a foto ${i+1}`);const im=document.createElement("img");im.src=it.url;im.alt="";b.appendChild(im)}
+    else{b.setAttribute("aria-label",`Escolher a foto ${i+1}`);b.innerHTML=`<b>+</b>Foto ${i+1}`}
+    b.onclick=()=>{artSlotIdx=i;$("artSlotFile").click()};d.appendChild(b);
+    if(it){const x=document.createElement("button");x.type="button";x.className="rm";x.textContent="×";x.setAttribute("aria-label",`Tirar a foto ${i+1}`);
+      x.onclick=()=>{URL.revokeObjectURL(it.url);sl[i]=null;renderArte()};d.appendChild(x)}
+    box.appendChild(d)});
+}
+$("artSlotFile").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!artTripId)return;
+  try{const b=await compress(f,1600);if(!b)throw new Error("foto");const url=URL.createObjectURL(b);const img=await loadImg(url);if(!img)throw new Error("foto");
+    const sl=slotsDe(artTripId);if(sl[artSlotIdx])URL.revokeObjectURL(sl[artSlotIdx].url);sl[artSlotIdx]={url,img};renderArte()}
+  catch(err){toast("Não consegui abrir essa foto. Tente outra.")}
+});
 async function renderArte(){
   const t=DB.viagens.find(v=>v.id===artTripId);if(!t){go("viagens");return}
+  const mapa=artModelo==="mapa";
+  $("artModelo").innerHTML=[["mapa","Mapa e fotos"],["classico","Clássico"]].map(([id,n])=>`<button type="button" class="chip" aria-pressed="${artModelo===id}" data-am="${id}">${n}</button>`).join("");
+  $("artModelo").querySelectorAll("[data-am]").forEach(b=>b.onclick=()=>{artModelo=b.dataset.am;try{localStorage.setItem("fw-art-modelo",artModelo)}catch(e){}renderArte()});
   $("artFmt").innerHTML=[["story","Story 9:16"],["feed","Feed 4:5"]].map(([id,n])=>`<button type="button" class="chip" aria-pressed="${artFmt===id}" data-af="${id}">${n}</button>`).join("");
   $("artFmt").querySelectorAll("[data-af]").forEach(b=>b.onclick=()=>{artFmt=b.dataset.af;renderArte()});
   const st=tripStats(t);
   const opts=[["paradas","Paradas no mapa"],["gasto","Mostrar gasto"]];if(st&&st.temE)opts.unshift(["alt","Altitude máx."]);
   $("artOpts").innerHTML=opts.map(([id,n])=>`<button type="button" class="chip" aria-pressed="${!!artShow[id]}" data-ao="${id}">${n}</button>`).join("");
   $("artOpts").querySelectorAll("[data-ao]").forEach(b=>b.onclick=()=>{artShow[b.dataset.ao]=!artShow[b.dataset.ao];renderArte()});
-  const fs=fotosDaViagem(t);const box=$("artFotos");box.innerHTML="";
-  const none=document.createElement("button");none.type="button";none.textContent="Sem foto";none.setAttribute("aria-pressed",String(!artFoto));none.onclick=()=>{artFoto=null;renderArte()};box.appendChild(none);
-  for(const it of fs){const u=await fotoURL(it.f);if(!u)continue;const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",String(artFoto===it.f));b.setAttribute("aria-label","Usar foto de fundo");
-    const im=document.createElement("img");im.src=u;im.alt="";b.appendChild(im);b.onclick=()=>{artFoto=it.f;renderArte()};box.appendChild(b)}
+  $("artFundoBox").hidden=mapa;$("artSlotsBox").hidden=!mapa;
+  if(mapa)renderSlots();
+  else{const fs=fotosDaViagem(t);const box=$("artFotos");box.innerHTML="";
+    const none=document.createElement("button");none.type="button";none.textContent="Sem foto";none.setAttribute("aria-pressed",String(!artFoto));none.onclick=()=>{artFoto=null;renderArte()};box.appendChild(none);
+    for(const it of fs){const u=await fotoURL(it.f);if(!u)continue;const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",String(artFoto===it.f));b.setAttribute("aria-label","Usar foto de fundo");
+      const im=document.createElement("img");im.src=u;im.alt="";b.appendChild(im);b.onclick=()=>{artFoto=it.f;renderArte()};box.appendChild(b)}}
   await drawArte(t);
 }
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function wrap(c,txt,max){const ws=String(txt).split(/\s+/);const lines=[];let l="";for(const w of ws){const tst=l?l+" "+w:w;if(c.measureText(tst).width>max&&l){lines.push(l);l=w}else l=tst}if(l)lines.push(l);return lines}
+/* desenha numa tela fora da vista e só troca a prévia no fim (evita mistura quando o usuário toca rápido) */
 async function drawArte(t){
-  try{await document.fonts.ready}catch(e){}
-  const cv=$("artCanvas");const story=artFmt==="story";const W=1080,H=story?1920:1350;cv.width=W;cv.height=H;const c=cv.getContext("2d");
-  const F=(w,sz,mono,st)=>{if("fontStretch"in c)c.fontStretch=st||"normal";return`${w} ${sz}px ${mono?'"Plex Mono", ui-monospace, monospace':'"Archivo", "Arial Narrow", sans-serif'}`};
+  const tok=++artTok;try{await document.fonts.ready}catch(e){}
+  const W=1080,H=artFmt==="story"?1920:1350;const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const mapa=artModelo==="mapa";const btns=[$("artShare"),$("artSave")];
+  let espera=null;if(mapa)espera=setTimeout(()=>{if(tok===artTok)$("artLoad").hidden=false},250);
+  btns.forEach(b=>b.disabled=true);
+  try{if(mapa)await drawArteMapa(cv,t,tok);else await drawArteClassico(cv,t)}
+  catch(err){console.warn(err)}
+  finally{clearTimeout(espera);if(tok===artTok){$("artLoad").hidden=true;btns.forEach(b=>b.disabled=false)}}
+  if(tok!==artTok)return;
+  const out=$("artCanvas");out.width=W;out.height=H;out.getContext("2d").drawImage(cv,0,0);
+}
+function artFont(c){return(w,sz,mono,st)=>{if("fontStretch"in c)c.fontStretch=st||"normal";return`${w} ${sz}px ${mono?'"Plex Mono", ui-monospace, monospace':'"Archivo", "Arial Narrow", sans-serif'}`}}
+function artPontos(t){const pts=[];(t.segs||[]).forEach(s=>s.forEach(p=>pts.push(p)));(t.paradas||[]).forEach(s=>{if(s.lat!=null)pts.push([s.lat,s.lon])});return pts}
+/* cabeçalho: logo, data e título; devolve onde o título terminou */
+async function artCabecalho(c,t,W,story,ts,maxL,F){
+  const M=72;
+  const lg=await loadLogo();if(lg){c.save();c.beginPath();c.arc(M+44,M+44,44,0,Math.PI*2);c.clip();c.drawImage(lg,M,M,88,88);c.restore();c.strokeStyle="#FF6A3D";c.lineWidth=4;c.beginPath();c.arc(M+44,M+44,46,0,7);c.stroke()}
+  c.fillStyle="#fff";c.font=F(900,40,false,"expanded");c.textBaseline="alphabetic";c.fillText("FERNWEH",M+112,M+42);
+  c.fillStyle="#FF8A62";c.font=F(700,24,false,"expanded");c.fillText("V I A G E N S",M+114,M+78);
+  let y=M+88+(story?140:100);
+  c.fillStyle="#FF8A62";c.font=F(700,34,true);c.fillText(fmtPeriodo(t.inicio,t.fim).toUpperCase(),M,y);y+=story?96:84;
+  c.fillStyle="#FFFFFF";c.font=F(900,ts,false,"expanded");
+  let tl=wrap(c,t.nome.toUpperCase(),W-2*M);if(tl.length>maxL){c.font=F(900,ts*0.8,false,"expanded");tl=wrap(c,t.nome.toUpperCase(),W-2*M)}
+  tl.slice(0,maxL).forEach(l=>{c.fillText(l,M,y);y+=ts*1.02});
+  return y;
+}
+/* rota com brilho, início e fim, paradas numeradas; X/Y convertem lat/lon em pontos da imagem */
+function artRota(c,t,X,Y,F,gross){
+  const k=gross||1;
+  const seg=(s,col,w)=>{c.beginPath();s.forEach((p,i)=>i?c.lineTo(X(p[1]),Y(p[0])):c.moveTo(X(p[1]),Y(p[0])));c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.lineJoin="round";c.stroke()};
+  c.save();c.shadowColor="rgba(255,106,61,.6)";c.shadowBlur=30;(t.segs||[]).forEach(s=>seg(s,"#FF6A3D",12*k));c.restore();
+  (t.segs||[]).forEach(s=>seg(s,"#06090A",20*k));(t.segs||[]).forEach(s=>seg(s,"#FF6A3D",11*k));
+  if(t.segs&&t.segs.length&&t.segs[0].length){const f=t.segs[0][0],l=t.segs[t.segs.length-1];const L2=l[l.length-1];
+    c.fillStyle="#5CC493";c.strokeStyle="#fff";c.lineWidth=6;c.beginPath();c.arc(X(f[1]),Y(f[0]),16,0,7);c.fill();c.stroke();
+    if(L2){c.fillStyle="#fff";c.strokeStyle="#0D1416";c.beginPath();c.arc(X(L2[1]),Y(L2[0]),16,0,7);c.fill();c.stroke()}}
+  if(artShow.paradas)sortedStops(t).forEach((s,i)=>{if(s.lat==null)return;const px=X(s.lon),py=Y(s.lat);
+    c.fillStyle=tipo(s.tipo).cor;c.strokeStyle="#fff";c.lineWidth=5;c.beginPath();c.arc(px,py-34,26,0,7);c.fill();c.stroke();
+    c.beginPath();c.moveTo(px-12,py-14);c.lineTo(px,py);c.lineTo(px+12,py-14);c.fill();
+    c.fillStyle="#fff";c.font=F(700,28,true);c.textAlign="center";c.fillText(String(i+1),px,py-24);c.textAlign="left"});
+}
+/* números da viagem em colunas (km, dias, paradas, altitude, gasto) */
+function artNumeros(c,t,W,by,F,maxFs){
+  const M=72;const st=tripStats(t);const km=tripKm(t);const boxes=[[fmtKm(km),"KM"],[String(dias(t)||"–"),dias(t)===1?"DIA":"DIAS"],[String((t.paradas||[]).length),"PARADAS"]];
+  if(artShow.alt&&st&&st.temE)boxes.push([fmtKm(st.eMax)+" m","ALT. MÁX."]);
+  if(artShow.gasto){const gt=totalGastos(gastosDaViagem(t));if(gt)boxes.push([fmtR0(gt),"GASTO"])}
+  const n=boxes.length;
+  c.fillStyle="rgba(255,255,255,.16)";c.fillRect(M,by-26,W-2*M,2);
+  const cw=(W-2*M)/n;boxes.forEach(([v,l],i)=>{const bx=M+i*cw;
+    const base=n>4?Math.min(62,maxFs):maxFs;let fs=base;c.fillStyle="#fff";c.font=F(800,fs,false,"expanded");while(c.measureText(v).width>cw-16&&fs>30){fs-=4;c.font=F(800,fs,false,"expanded")}
+    c.fillText(v,bx,by+base);c.fillStyle="#FF8A62";c.font=F(700,24,true);c.fillText(l,bx,by+base+44)});
+}
+function artRodape(c,W,H,F){c.fillStyle="rgba(238,240,234,.85)";c.font=F(700,28);c.textAlign="center";c.fillText([DB.perfil.insta,DB.perfil.ex?"Estrada X "+DB.perfil.ex:""].filter(Boolean).join("  ·  "),W/2,H-52);c.textAlign="left"}
+
+async function drawArteClassico(cv,t){
+  const story=artFmt==="story";const W=cv.width,H=cv.height;const c=cv.getContext("2d");const F=artFont(c);
   const g=c.createRadialGradient(W*.85,H*.12,40,W*.5,H*.5,H);g.addColorStop(0,"#3A1E15");g.addColorStop(.6,"#0D1416");c.fillStyle=g;c.fillRect(0,0,W,H);
   let temFoto=false;
   if(artFoto){const u=await fotoURL(artFoto);const im=u?await loadImg(u):null;
@@ -3574,41 +3664,89 @@ async function drawArte(t){
       const ov=c.createLinearGradient(0,0,0,H);ov.addColorStop(0,"rgba(13,20,22,.86)");ov.addColorStop(.45,"rgba(13,20,22,.35)");ov.addColorStop(1,"rgba(13,20,22,.94)");c.fillStyle=ov;c.fillRect(0,0,W,H)}}
   if(!temFoto){c.save();c.globalAlpha=.16;c.strokeStyle="#FF8A62";topoPaths(W,H,hashStr(t.id),12).forEach((d,i)=>{c.lineWidth=i%4===3?2.6:1.3;c.stroke(new Path2D(d))});c.restore()}
   const M=72;
-  const lg=await loadLogo();if(lg){c.save();c.beginPath();c.arc(M+44,M+44,44,0,Math.PI*2);c.clip();c.drawImage(lg,M,M,88,88);c.restore();c.strokeStyle="#FF6A3D";c.lineWidth=4;c.beginPath();c.arc(M+44,M+44,46,0,7);c.stroke()}
-  c.fillStyle="#fff";c.font=F(900,40,false,"expanded");c.textBaseline="alphabetic";c.fillText("FERNWEH",M+112,M+42);
-  c.fillStyle="#FF8A62";c.font=F(700,24,false,"expanded");c.fillText("V I A G E N S",M+114,M+78);
-  let y=M+88+(story?140:100);
-  c.fillStyle="#FF8A62";c.font=F(700,34,true);c.fillText(fmtPeriodo(t.inicio,t.fim).toUpperCase(),M,y);y+=story?96:84;
-  c.fillStyle="#FFFFFF";const ts=story?92:78;c.font=F(900,ts,false,"expanded");
-  let tl=wrap(c,t.nome.toUpperCase(),W-2*M);if(tl.length>3){c.font=F(900,ts*0.8,false,"expanded");tl=wrap(c,t.nome.toUpperCase(),W-2*M)}
-  tl.slice(0,3).forEach(l=>{c.fillText(l,M,y);y+=ts*1.02});
-  const statsH=story?320:250,footH=110;const top=y+10,bottom=H-statsH-footH;const pts=[];
-  (t.segs||[]).forEach(s=>s.forEach(p=>pts.push(p)));(t.paradas||[]).forEach(s=>{if(s.lat!=null)pts.push([s.lat,s.lon])});
+  const y=await artCabecalho(c,t,W,story,story?92:78,3,F);
+  const statsH=story?320:250,footH=110;const top=y+10,bottom=H-statsH-footH;const pts=artPontos(t);
   if(pts.length>1&&bottom-top>200){
     let la0=90,la1=-90,lo0=180,lo1=-180;pts.forEach(([a,o])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,o);lo1=Math.max(lo1,o)});
     const kx=Math.cos((la0+la1)/2*Math.PI/180);const bw=W-2*M-80,bh=bottom-top-100;const sx=Math.max((lo1-lo0)*kx,1e-4),sy=Math.max(la1-la0,1e-4);
     const sc=Math.min(bw/sx,bh/sy);const cx=W/2,cy=(top+bottom)/2,mx=(lo0+lo1)/2,my=(la0+la1)/2;
-    const X=o=>cx+(o-mx)*kx*sc,Y=a=>cy-(a-my)*sc;
-    const seg=(s,col,w)=>{c.beginPath();s.forEach((p,i)=>i?c.lineTo(X(p[1]),Y(p[0])):c.moveTo(X(p[1]),Y(p[0])));c.strokeStyle=col;c.lineWidth=w;c.lineCap="round";c.lineJoin="round";c.stroke()};
-    c.save();c.shadowColor="rgba(255,106,61,.55)";c.shadowBlur=30;(t.segs||[]).forEach(s=>seg(s,"#FF6A3D",12));c.restore();
-    (t.segs||[]).forEach(s=>seg(s,"#06090A",20));(t.segs||[]).forEach(s=>seg(s,"#FF6A3D",11));
-    if(t.segs&&t.segs.length){const f=t.segs[0][0],l=t.segs[t.segs.length-1];const L2=l[l.length-1];
-      c.fillStyle="#5CC493";c.strokeStyle="#fff";c.lineWidth=6;c.beginPath();c.arc(X(f[1]),Y(f[0]),16,0,7);c.fill();c.stroke();
-      c.fillStyle="#fff";c.strokeStyle="#0D1416";c.beginPath();c.arc(X(L2[1]),Y(L2[0]),16,0,7);c.fill();c.stroke()}
-    if(artShow.paradas)sortedStops(t).forEach((s,i)=>{if(s.lat==null)return;const px=X(s.lon),py=Y(s.lat);
-      c.fillStyle=tipo(s.tipo).cor;c.strokeStyle="#fff";c.lineWidth=5;c.beginPath();c.arc(px,py-34,26,0,7);c.fill();c.stroke();
-      c.beginPath();c.moveTo(px-12,py-14);c.lineTo(px,py);c.lineTo(px+12,py-14);c.fill();
-      c.fillStyle="#fff";c.font=F(700,28,true);c.textAlign="center";c.fillText(String(i+1),px,py-24);c.textAlign="left"});
+    artRota(c,t,o=>cx+(o-mx)*kx*sc,a=>cy-(a-my)*sc,F);
   }
-  const st=tripStats(t);const km=tripKm(t);const boxes=[[fmtKm(km),"KM"],[String(dias(t)||"–"),dias(t)===1?"DIA":"DIAS"],[String((t.paradas||[]).length),"PARADAS"]];
-  if(artShow.alt&&st&&st.temE)boxes.push([fmtKm(st.eMax)+" m","ALT. MÁX."]);
-  if(artShow.gasto){const gt=totalGastos(gastosDaViagem(t));if(gt)boxes.push([fmtR0(gt),"GASTO"])}
-  const n=boxes.length,by=H-footH-statsH+30;
-  c.fillStyle="rgba(255,255,255,.14)";c.fillRect(M,by-26,W-2*M,2);
-  const cw=(W-2*M)/n;boxes.forEach(([v,l],i)=>{const bx=M+i*cw;
-    c.fillStyle="#fff";let fs=n>4?62:78;c.font=F(800,fs,false,"expanded");while(c.measureText(v).width>cw-16&&fs>30){fs-=4;c.font=F(800,fs,false,"expanded")}
-    c.fillText(v,bx,by+fs);c.fillStyle="#FF8A62";c.font=F(700,24,true);c.fillText(l,bx,by+fs+44)});
-  c.fillStyle="rgba(238,240,234,.85)";c.font=F(700,28);c.textAlign="center";c.fillText([DB.perfil.insta,DB.perfil.ex?"Estrada X "+DB.perfil.ex:""].filter(Boolean).join("  ·  "),W/2,H-52);c.textAlign="left";
+  artNumeros(c,t,W,H-footH-statsH+30,F,78);
+  artRodape(c,W,H,F);
+}
+
+/* ---------- modelo "Mapa e fotos": mapa de verdade no fundo + até 3 fotos ---------- */
+const ART_TILES=[
+  {url:(z,x,y)=>`https://${"abcd"[(x+y)%4]}.basemaps.cartocdn.com/dark_all/${z}/${x}/${y}@2x.png`,filtro:"none",attr:"© OpenStreetMap · © CARTO"},
+  {url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,filtro:"grayscale(1) invert(1) brightness(.62) contrast(1.15)",attr:"© OpenStreetMap"}];
+const tileCache=new Map();
+function loadTile(u){if(tileCache.has(u))return tileCache.get(u);
+  const p=new Promise(res=>{const i=new Image();i.crossOrigin="anonymous";let ok=false;
+    const tm=setTimeout(()=>{if(!ok){i.src="";res(null)}},9000);
+    i.onload=()=>{ok=true;clearTimeout(tm);res(i)};i.onerror=()=>{clearTimeout(tm);res(null)};i.src=u});
+  p.then(im=>{if(!im)tileCache.delete(u)});if(tileCache.size>400)tileCache.delete(tileCache.keys().next().value);
+  tileCache.set(u,p);return p}
+const mercX=(lon,z)=>(lon+180)/360*256*Math.pow(2,z);
+const mercY=(lat,z)=>{const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180);return(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)};
+/* desenha os pedaços do mapa que cobrem a imagem inteira; devolve o crédito do mapa usado ou null */
+async function artMapaFundo(c,W,H,Zf,wcx,wcy,cx,cy,tok){
+  const zt=Math.max(1,Math.min(18,Math.floor(Zf-0.8)));const k=Math.pow(2,Zf-zt);const s=256*k;
+  const ox=wcx/k-cx/k,oy=wcy/k-cy/k;/* canto superior esquerdo, em pixels do mundo no zoom zt */
+  const n=Math.pow(2,zt);const x0=Math.floor(ox/256),x1=Math.floor((ox+W/k)/256),y0=Math.max(0,Math.floor(oy/256)),y1=Math.min(n-1,Math.floor((oy+H/k)/256));
+  const lista=[];for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)lista.push([tx,ty]);
+  for(const fonte of ART_TILES){
+    const ims=await Promise.all(lista.map(([tx,ty])=>loadTile(fonte.url(zt,((tx%n)+n)%n,ty))));
+    if(tok!==artTok)return null;
+    const ok=ims.filter(Boolean).length;if(ok<lista.length*0.6)continue;
+    c.save();c.filter=fonte.filtro;
+    lista.forEach(([tx,ty],i)=>{const im=ims[i];if(!im)return;const px=Math.floor(tx*s-ox*k),py=Math.floor(ty*s-oy*k);c.drawImage(im,px,py,Math.ceil(s)+1,Math.ceil(s)+1)});
+    c.restore();return fonte.attr}
+  return null;
+}
+function artFoto3(c,img,x,y,w,h){
+  c.save();c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=34;c.shadowOffsetY=12;c.fillStyle="#F4F1EA";rrect(c,x,y,w,h,22);c.fill();c.restore();
+  const b=7;c.save();rrect(c,x+b,y+b,w-2*b,h-2*b,16);c.clip();
+  const sc=Math.max((w-2*b)/img.naturalWidth,(h-2*b)/img.naturalHeight);const iw=img.naturalWidth*sc,ih=img.naturalHeight*sc;
+  c.drawImage(img,x+b+(w-2*b-iw)/2,y+b+(h-2*b-ih)/2,iw,ih);c.restore();
+}
+async function drawArteMapa(cv,t,tok){
+  const story=artFmt==="story";const W=cv.width,H=cv.height;const c=cv.getContext("2d");const F=artFont(c);const M=72;
+  c.fillStyle="#0D1416";c.fillRect(0,0,W,H);
+  const fotos=slotsDe(t.id).filter(Boolean);
+  const footH=story?100:90,statsTop=H-footH-(story?190:170);/* by dos números */
+  const ph=story?296:224;const photoTop=statsTop-26-40-ph;
+  /* mede o título sem desenhar, pra saber onde começa a janela da rota */
+  const ts=story?84:66,maxL=story?3:2;
+  c.save();c.font=F(900,ts,false,"expanded");let nl=wrap(c,t.nome.toUpperCase(),W-2*M).length;if(nl>maxL){c.font=F(900,ts*.8,false,"expanded");nl=wrap(c,t.nome.toUpperCase(),W-2*M).length}c.restore();
+  const tituloFim=M+88+(story?140:100)+(story?96:84)+Math.min(nl,maxL)*ts*1.02-ts*0.3;
+  const winTop=tituloFim+(story?60:40),winBot=(fotos.length?photoTop:statsTop-26)-(story?60:40);
+  const pts=artPontos(t);let attr=null,X=null,Y=null;
+  if(pts.length>1&&winBot-winTop>120){
+    let la0=90,la1=-90,lo0=180,lo1=-180;pts.forEach(([a,o])=>{la0=Math.min(la0,a);la1=Math.max(la1,a);lo0=Math.min(lo0,o);lo1=Math.max(lo1,o)});
+    const bw=W-2*M-60,bh=winBot-winTop;const dx=Math.max(mercX(lo1,0)-mercX(lo0,0),1e-9),dy=Math.max(mercY(la0,0)-mercY(la1,0),1e-9);
+    const Zf=Math.max(3,Math.min(15.5,Math.log2(Math.min(bw/dx,bh/dy))));
+    const cx=W/2,cy=(winTop+winBot)/2;const wcx=(mercX(lo0,Zf)+mercX(lo1,Zf))/2,wcy=(mercY(la0,Zf)+mercY(la1,Zf))/2;
+    X=lon=>cx+mercX(lon,Zf)-wcx;Y=lat=>cy+mercY(lat,Zf)-wcy;
+    attr=await artMapaFundo(c,W,H,Zf,wcx,wcy,cx,cy,tok);if(tok!==artTok)return;
+  }
+  if(attr){/* puxa o mapa pras cores do app: escurece e esquenta */
+    c.save();c.globalCompositeOperation="multiply";c.fillStyle="#E9B49A";c.fillRect(0,0,W,H);c.restore();
+    c.save();c.globalCompositeOperation="screen";const gl=c.createRadialGradient(W*.85,H*.1,30,W*.85,H*.1,H*.75);gl.addColorStop(0,"rgba(255,106,61,.30)");gl.addColorStop(1,"rgba(255,106,61,0)");c.fillStyle=gl;c.fillRect(0,0,W,H);c.restore();
+  }else{
+    const g=c.createRadialGradient(W*.85,H*.12,40,W*.5,H*.5,H);g.addColorStop(0,"#3A1E15");g.addColorStop(.6,"#0D1416");c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.save();c.globalAlpha=.16;c.strokeStyle="#FF8A62";topoPaths(W,H,hashStr(t.id),12).forEach((d,i)=>{c.lineWidth=i%4===3?2.6:1.3;c.stroke(new Path2D(d))});c.restore()}
+  /* sombra em cima (título) e embaixo (fotos e números) para o texto ler bem */
+  const gt=c.createLinearGradient(0,0,0,winTop+40);gt.addColorStop(0,"rgba(13,20,22,.92)");gt.addColorStop(.62,"rgba(13,20,22,.62)");gt.addColorStop(1,"rgba(13,20,22,0)");c.fillStyle=gt;c.fillRect(0,0,W,winTop+40);
+  const bTop=(fotos.length?photoTop:statsTop-26)-(story?160:120);
+  const gb=c.createLinearGradient(0,bTop,0,H);gb.addColorStop(0,"rgba(13,20,22,0)");gb.addColorStop(.38,"rgba(13,20,22,.78)");gb.addColorStop(1,"rgba(13,20,22,.97)");c.fillStyle=gb;c.fillRect(0,bTop,W,H-bTop);
+  const vg=c.createRadialGradient(W/2,H*.5,H*.35,W/2,H*.5,H*.78);vg.addColorStop(0,"rgba(6,9,10,0)");vg.addColorStop(1,"rgba(6,9,10,.55)");c.fillStyle=vg;c.fillRect(0,0,W,H);
+  if(X)artRota(c,t,X,Y,F);
+  await artCabecalho(c,t,W,story,ts,maxL,F);
+  if(fotos.length){const g=24,n=fotos.length,w=(W-2*M-(n-1)*g)/n;fotos.forEach((it,i)=>artFoto3(c,it.img,M+i*(w+g),photoTop,w,ph))}
+  artNumeros(c,t,W,statsTop,F,story?78:70);
+  artRodape(c,W,H,F);
+  if(attr){c.fillStyle="rgba(238,240,234,.42)";c.font=F(500,17,true);c.textAlign="right";c.fillText(attr,W-24,H-16);c.textAlign="left"}
 }
 function artBlob(){return new Promise(res=>$("artCanvas").toBlob(b=>res(b),"image/png"))}
 function artName(){const t=DB.viagens.find(v=>v.id===artTripId);return`fernweh-${slug(t?t.nome:"viagem")}-${artFmt}.png`}

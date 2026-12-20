@@ -372,10 +372,13 @@
   <section class="screen" id="scr-arte" hidden aria-labelledby="t-arte">
     <button class="back" type="button" id="artBack"><svg width="20" height="20"><use href="#i-back"/></svg>Viagem</button>
     <h3 id="t-arte">Imagem pra postar</h3>
+    <div class="chips" id="artModelo" role="group" aria-label="Modelo"></div>
     <div class="chips" id="artFmt" role="group" aria-label="Formato"></div>
-    <div class="section" style="gap:6px"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
+    <div class="section" style="gap:6px" id="artFundoBox"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
+    <div class="section" style="gap:6px" id="artSlotsBox" hidden><span class="hint">Suas fotos (até 3, escolha da galeria)</span><div class="slots" id="artSlots"></div>
+      <input id="artSlotFile" type="file" accept="image/*" hidden></div>
     <div class="chips" id="artOpts" role="group" aria-label="O que mostrar"></div>
-    <div class="artwrap"><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
+    <div class="artwrap" id="artWrap"><span class="artload" id="artLoad" hidden>Carregando o mapa…</span><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
     <div class="row">
       <button class="btn btn-ember grow" type="button" id="artShare">Compartilhar</button>
       <button class="btn grow" type="button" id="artSave">Salvar imagem</button>

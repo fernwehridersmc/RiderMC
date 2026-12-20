@@ -60,3 +60,8 @@ O `sw.js` guarda o app e os pedaços de mapa já vistos. Sem sinal, o app abre n
 - Painel de bordo na gravação: abastecimento e check-in durante a viagem, autonomia, avisar a família pelo WhatsApp, fechar a viagem guiado. Se o Android recarregar o app, a gravação continua sozinha.
 - Documentos com vencimento, ficha de emergência, checklist da moto, previsão do tempo no roteiro (Open-Meteo), conquistas, passaporte da Rota Biker.
 - Código em `src/` (template, styles, js/*); `python3 tools/build.py` gera o `index.html`.
+
+## Versão 2.2 (dez/2026): imagem "Mapa e fotos"
+- Novo modelo na Imagem pra postar: o mapa de verdade da região fica no fundo (CARTO escuro, com o crédito do OpenStreetMap no canto), a rota por cima e até 3 fotos escolhidas da galeria do celular.
+- Com 1 ou 2 fotos os quadros se ajustam à largura; sem foto, a rota ganha mais espaço. Sem internet, cai no fundo de curvas de nível.
+- O modelo antigo continua como "Clássico".

@@ -363,6 +363,15 @@ input.badval{border-color:var(--bad);background:var(--bad-soft)}
 .post .t small{color:var(--muted);font-size:13px}
 .artwrap{display:flex;justify-content:center;background:var(--surface-3);border-radius:var(--r);padding:14px}
 .artwrap canvas{width:100%;max-width:360px;height:auto;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:360px}
+.slot{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--surface-3);border:2px dashed var(--line,rgba(127,127,127,.35))}
+.slot.cheio{border:3px solid var(--ember)}
+.slot>button.pick{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:13px;font-weight:700}
+.slot>button.pick b{font-size:30px;line-height:1;color:var(--ember);font-weight:800}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot>button.rm{position:absolute;top:5px;right:5px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(6,9,10,.78);color:#fff;font-size:19px;line-height:30px;padding:0;cursor:pointer}
+.artwrap{position:relative}
+.artload{position:absolute;top:22px;left:50%;transform:translateX(-50%);z-index:2;background:rgba(6,9,10,.82);color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px;pointer-events:none}
 .picks{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .picks button{flex-shrink:0;width:66px;height:66px;padding:0;border-radius:10px;overflow:hidden;border:3px solid transparent;background:var(--surface-3);cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}
 .picks button[aria-pressed="true"]{border-color:var(--ember)}
