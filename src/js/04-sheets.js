@@ -11,11 +11,11 @@ function setNum(el,v,d){el.value=v!=null&&isFinite(v)?fmtN(+v,d):""}
 let editTripId=null,newPlan=false,tripCor=null;
 function openTripSheet(id,plano){
   editTripId=id;newPlan=!!plano;const t=id?DB.viagens.find(v=>v.id===id):null;
-  $("shTripT").textContent=t?(t.planejada?"Editar plano":"Editar viagem"):(plano?"Planejar viagem":"Nova viagem sem GPX");
+  $("shTripT").textContent=t?(t.planejada?"Editar plano":"Editar viagem"):(plano?"Planejar viagem":"Registrar só os números");
   $("tNome").value=t?t.nome:"";$("tIni").value=t?t.inicio||"":(plano?"":todayISO());$("tFim").value=t?t.fim||"":"";
   $("tKm").value=t&&t.kmManual!=null?fmtN(t.kmManual,0):"";$("tNotas").value=t?t.notas||"":"";
   const gk=t?gpsKm(t):0;const plan=newPlan||(t&&t.planejada);
-  $("tKmLbl").hidden=plan;$("tKmHint").textContent=gk?`O GPS mediu ${fmtKm(gk)} km. Preencha só se quiser corrigir; deixe vazio pra usar o GPS.`:"Sem trajeto gravado: informe o total do odômetro.";
+  $("tKmLbl").hidden=plan;$("tKmHint").textContent=gk?(t.desenhada||t.kmEstimado?`O caminho pelas estradas dá uns ${fmtKm(gk)} km (estimado). Preencha só se quiser corrigir pelo odômetro.`:`O GPS mediu ${fmtKm(gk)} km. Preencha só se quiser corrigir; deixe vazio pra usar o GPS.`):"Sem trajeto gravado: informe o total do odômetro.";
   $("tNotas").placeholder=plan?"Ideias, onde dormir, o que não pode faltar…":"Como foi, clima, estrada, o que vale lembrar";
   tripCor=t?t.cor:nextColor();
   $("tCores").innerHTML=ROUTE_COLORS.map(c=>`<button type="button" class="chip" aria-pressed="${c===tripCor}" data-cor="${c}" aria-label="Cor ${c}"><i style="background:${c};width:18px;height:18px"></i></button>`).join("");
