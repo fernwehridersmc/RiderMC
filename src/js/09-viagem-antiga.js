@@ -102,7 +102,7 @@ function renderRotaEd(imediato){
       if(r.coords.length<2)throw new Error("rota vazia");
       rotaEd.rota=r.coords;rotaEd.legs=r.legs;rotaEd.km=r.km;rotaEd.ok=true;
       renderRotaPts();desenharRotaPreview();$("rtSalvar").disabled=false;
-      rotaStatus(`Uns ${fmtKm(r.km)} km pelas estradas (estimado). Confira no mapa.`,"ok")}
+      rotaStatus(`Uns ${fmtKm1(r.km)} km pelas estradas (estimado). Confira no mapa.`,"ok")}
     catch(e){if(seq!==rotaSeq)return;rotaStatus("Não consegui traçar o caminho agora.","",true)}
   },imediato?0:500);
 }

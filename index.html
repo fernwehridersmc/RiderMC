@@ -1945,7 +1945,7 @@ const BR_UF={"AC":{"n":"Acre","r":[[[-73.61,-7.2],[-72.66,-7.62],[-70.37,-8.14],
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.4";
+const APP_VER="2.5";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -3155,8 +3155,15 @@ function setPick(lat,lon){pickPt={lat:+lat.toFixed(6),lon:+lon.toFixed(6)};
   const uf=ufDe(lat,lon);$("pickTxt").textContent=`Ponto escolhido${uf?" · "+ufNome(uf):""}`;$("pickTxt").className="loc ok";$("pickOk").disabled=false}
 $("pickOk").onclick=()=>{if(!pickPt)return;closeSheet("shPick");if(pickCb)pickCb(pickPt)};
 let pickT=null;
+/* busca de lugar: Nominatim; se falhar, Photon (os dois grátis, sem chave) */
+async function fetchJson(url,ms){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||8000);try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+function photonLugar(f){const p=f.properties||{},c=f.geometry.coordinates;const nome=p.name||p.street||p.city||"";
+  const resto=[p.city!==nome?p.city:"",p.state,p.country].filter(Boolean).join(", ");return{name:nome,display_name:[nome,resto].filter(Boolean).join(", "),lat:c[1],lon:c[0],address:p}}
+async function buscaLugares(q){
+  try{return await fetchJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br,py,ar,uy&accept-language=pt-BR&q=${encodeURIComponent(q)}`)}
+  catch(e){const j=await fetchJson(`https://photon.komoot.io/api/?limit=5&bbox=-74,-56,-34,6&q=${encodeURIComponent(q)}`);return(j.features||[]).map(photonLugar).filter(x=>x.name)}}
 $("pickSearch").addEventListener("input",()=>{clearTimeout(pickT);const q=$("pickSearch").value.trim();if(q.length<3){$("pickResults").innerHTML="";return}
-  pickT=setTimeout(async()=>{try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=br,py,ar,uy&accept-language=pt-BR&q=${encodeURIComponent(q)}`);const j=await r.json();
+  pickT=setTimeout(async()=>{try{const j=await buscaLugares(q);
     $("pickResults").innerHTML=j.map((x,i)=>`<button type="button" class="item" data-pr="${i}" style="min-height:52px"><span class="t"><b>${esc(x.name||x.display_name.split(",")[0])}</b><small>${esc(x.display_name)}</small></span></button>`).join("")||`<p class="note">Nada encontrado.</p>`;
     $("pickResults").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>{const x=j[+b.dataset.pr];setPick(+x.lat,+x.lon);pickPt.nome=x.name||x.display_name.split(",")[0];mapPick.setView([+x.lat,+x.lon],13);$("pickResults").innerHTML=""})}
     catch(e){$("pickResults").innerHTML=`<p class="note">A busca precisa de internet. Dá pra tocar direto no mapa.</p>`}},500)});
@@ -3165,10 +3172,11 @@ const geoCache=new Map();
 async function nomeDoLugar(lat,lon){
   const k=lat.toFixed(3)+","+lon.toFixed(3);if(geoCache.has(k))return geoCache.get(k);
   let out={uf:ufDe(lat,lon)};
-  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),7000);
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=pt-BR&lat=${lat}&lon=${lon}`,{signal:ctl.signal});const j=await r.json();const a=j.address||{};
+  try{const j=await fetchJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=pt-BR&lat=${lat}&lon=${lon}`,7000);const a=j.address||{};
     const iso=a["ISO3166-2-lvl4"]||"";const uf=iso.startsWith("BR-")?iso.slice(3):out.uf;
-    out={nome:j.name||a.tourism||a.amenity||a.road||"",cidade:a.city||a.town||a.village||a.municipality||a.county||"",uf}}catch(e){}
+    out={nome:j.name||a.tourism||a.amenity||a.road||"",cidade:a.city||a.town||a.village||a.municipality||a.county||"",uf}}
+  catch(e){try{const j=await fetchJson(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`,7000);const p=(j.features&&j.features[0]&&j.features[0].properties)||{};
+    if(p.city||p.name)out={nome:p.name&&p.name!==p.city?p.name:"",cidade:p.city||p.county||"",uf:out.uf}}catch(e2){}}
   geoCache.set(k,out);return out;
 }
 
@@ -4403,7 +4411,7 @@ function renderRotaEd(imediato){
       if(r.coords.length<2)throw new Error("rota vazia");
       rotaEd.rota=r.coords;rotaEd.legs=r.legs;rotaEd.km=r.km;rotaEd.ok=true;
       renderRotaPts();desenharRotaPreview();$("rtSalvar").disabled=false;
-      rotaStatus(`Uns ${fmtKm(r.km)} km pelas estradas (estimado). Confira no mapa.`,"ok")}
+      rotaStatus(`Uns ${fmtKm1(r.km)} km pelas estradas (estimado). Confira no mapa.`,"ok")}
     catch(e){if(seq!==rotaSeq)return;rotaStatus("Não consegui traçar o caminho agora.","",true)}
   },imediato?0:500);
 }
