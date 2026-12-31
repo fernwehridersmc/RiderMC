@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.13";
+const APP_VER="2.14";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -170,18 +170,67 @@ function normalize(d){
     perfil:Object.assign(f.perfil,d.perfil||{}),conqVistas:A(d.conqVistas,null),monVer:Array.isArray(d.monumentos)?(d.monVer||1):MON_VER,ultimoBackup:d.ultimoBackup||null};
 }
 let saveT=null,saveFail=false;
-function save(){clearTimeout(saveT);saveT=setTimeout(flush,250);return true}
-async function flush(){clearTimeout(saveT);saveT=null;
-  try{await kvPut("db",JSON.parse(JSON.stringify(DB)));saveFail=false}
+/* travado: não deu pra LER os dados ao abrir. Nesse caso nada é gravado por cima,
+   senão um erro passageiro do celular apagaria tudo (foi o que aconteceu em 12/2026). */
+let travado=false;
+function save(){if(travado){avisoTravado();return true}clearTimeout(saveT);saveT=setTimeout(flush,250);return true}
+function avisoTravado(){toast("Não consegui abrir seus dados. Feche o app e abra de novo: nada foi apagado.",7000)}
+async function flush(){clearTimeout(saveT);saveT=null;if(travado)return;
+  try{await kvPut("db",JSON.parse(JSON.stringify(DB)));saveFail=false;autoBackupLogo()}
   catch(e){try{localStorage.setItem(OLD_KEY,JSON.stringify(DB));saveFail=false}catch(e2){if(!saveFail)toast("Não deu pra salvar no celular. Exporte um backup agora.");saveFail=true}}}
+
+/* ================= backup automático (app Android) =================
+   Cópia dos dados num arquivo do celular, fora do app: pasta Documentos/FernwehViagens.
+   Fica lá mesmo se o app for limpo ou desinstalado. Um arquivo "último" + um por dia (10 dias). */
+const AUTO_PASTA="FernwehViagens",AUTO_ULT="FernwehViagens/fernweh-backup-automatico.json";
+let autoT=null,autoDir=null;
+const contaDados=d=>d?((d.viagens||[]).length+(d.gastos||[]).length+(d.checkins||[]).length):0;
+function pacoteDados(){return{app:"diario-fernweh-riders",nomeApp:"Fernweh Viagens",versao:5,automatico:true,exportadoEm:new Date().toISOString(),
+  viagens:DB.viagens,gastos:DB.gastos,itens:DB.itens,moto:DB.moto,monumentos:DB.monumentos,posts:DB.posts,monVer:DB.monVer,
+  checkins:DB.checkins,docs:DB.docs,pessoas:DB.pessoas,perfil:DB.perfil,conqVistas:DB.conqVistas,fotos:{}}}
+function autoBackupLogo(){if(!(NATIVE&&FSYS))return;clearTimeout(autoT);autoT=setTimeout(()=>autoBackup().catch(()=>{}),4000)}
+async function autoLer(){if(!(NATIVE&&FSYS))return null;
+  for(const dir of autoDir?[autoDir]:["DOCUMENTS","EXTERNAL"]){
+    try{const r=await FSYS.readFile({path:AUTO_ULT,directory:dir,encoding:"utf8"});const d=JSON.parse(r.data);
+      if(d&&d.app==="diario-fernweh-riders"&&Array.isArray(d.viagens)){autoDir=dir;return d}}catch(e){}}
+  return null}
+async function autoBackup(){
+  if(travado||!(NATIVE&&FSYS))return;
+  const novo=contaDados(DB);
+  const velho=await autoLer(),nv=contaDados(velho);
+  if(!novo&&nv)return; /* não troca um backup cheio por dados vazios */
+  if(nv>=5&&novo<nv/2&&autoDir){ /* sumiu muita coisa de uma vez: guarda o backup anterior à parte antes de trocar */
+    try{await FSYS.writeFile({path:`${AUTO_PASTA}/fernweh-backup-antes-da-queda-${todayISO()}.json`,data:JSON.stringify(velho),directory:autoDir,encoding:"utf8",recursive:true})}catch(e){}}
+  const txt=JSON.stringify(pacoteDados());
+  /* uma cópia por semana (nome = segunda-feira da semana), guardando as 4 últimas: leve, sem fotos */
+  const seg=new Date();seg.setHours(12,0,0,0);seg.setDate(seg.getDate()-((seg.getDay()+6)%7));
+  const dia=`${AUTO_PASTA}/fernweh-backup-semana-${localISO(seg)}.json`;
+  for(const dir of autoDir?[autoDir]:["DOCUMENTS","EXTERNAL"]){
+    try{await FSYS.writeFile({path:AUTO_ULT,data:txt,directory:dir,encoding:"utf8",recursive:true});
+      await FSYS.writeFile({path:dia,data:txt,directory:dir,encoding:"utf8",recursive:true});
+      autoDir=dir;localStorage.setItem("fernweh_auto_quando",new Date().toISOString());
+      try{const ls=await FSYS.readdir({path:AUTO_PASTA,directory:dir});
+        const dias=(ls.files||[]).map(f=>typeof f==="string"?f:f.name).filter(n=>/^fernweh-backup-semana-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+        for(const n of dias.slice(0,Math.max(0,dias.length-4)))await FSYS.deleteFile({path:`${AUTO_PASTA}/${n}`,directory:dir})}catch(e){}
+      return}catch(e){}}
+}
 async function load(){
-  let d=null;
-  try{d=await kvGet("db")}catch(e){}
-  if(!d){try{const r=localStorage.getItem(OLD_KEY);if(r)d=JSON.parse(r)}catch(e){}} /* migração da versão antiga */
+  let d=null,lido=false;
+  /* tenta ler até 4 vezes: logo depois de abrir, o banco do celular às vezes ainda não responde */
+  for(let i=0;i<4&&!lido;i++){
+    if(i){await new Promise(r=>setTimeout(r,500*i));if(!idb)await idbOpen()}
+    try{d=await kvGet("db");lido=true}catch(e){}
+  }
+  if(!d){try{const r=localStorage.getItem(OLD_KEY);if(r){d=JSON.parse(r);lido=true}}catch(e){}} /* migração da versão antiga */
+  let recuperado=null;
+  if(!contaDados(d)){const a=await autoLer();if(contaDados(a)){recuperado=a;d=Object.assign({},d||{},a);lido=true}}
+  if(!lido){travado=true;DB=normalize(null);atualizarMonumentos();DB.conqVistas=[];setTimeout(avisoTravado,1500);return}
   DB=normalize(d);atualizarMonumentos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id); /* não festeja o que já existia */
   await flush();
   if(!saveFail){try{localStorage.removeItem(OLD_KEY)}catch(e){}}
+  if(recuperado)setTimeout(()=>toast(`Seus dados voltaram do backup automático de ${new Date(recuperado.exportadoEm).toLocaleString("pt-BR")}.`,8000),1500);
+  else if(contaDados(DB))autoBackupLogo();
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveT)flush()});
 window.addEventListener("pagehide",()=>{if(saveT)flush()});

@@ -247,13 +247,18 @@ let pendingImport=null;
 $("impFile").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=="diario-fernweh-riders"||!Array.isArray(d.viagens))throw 0;
+    mostrarImport(d);
+  }catch(err){toast("Esse arquivo não é um backup do Fernweh.")}
+});
+function mostrarImport(d){
     pendingImport=d;const np=d.viagens.reduce((a,v)=>a+(v.paradas||[]).length,0);
     const box=$("impConfirm");box.hidden=false;
     box.innerHTML=`<b>Backup de ${esc(new Date(d.exportadoEm).toLocaleString("pt-BR"))}</b><p class="note">${plural(d.viagens.length,"viagem","viagens")}, ${plural(np,"parada","paradas")}, ${plural((d.gastos||[]).length,"lançamento","lançamentos")}, ${plural((d.checkins||[]).length,"check-in","check-ins")}, ${plural(Object.keys(d.fotos||{}).length,"foto","fotos")}.</p>
     <div class="row"><button class="btn btn-ember btn-sm" type="button" id="impMerge">Juntar com o que já tem</button><button class="btn btn-danger btn-sm" type="button" id="impReplace">Substituir tudo</button><button class="btn btn-sm" type="button" id="impCancel">Cancelar</button></div>`;
     $("impMerge").onclick=()=>doImport(false);$("impReplace").onclick=()=>doImport(true);$("impCancel").onclick=()=>{pendingImport=null;box.hidden=true};
-  }catch(err){toast("Esse arquivo não é um backup do Fernweh.")}
-});
+    box.scrollIntoView&&box.scrollIntoView({block:"center"});
+}
+$("autoRestore").onclick=async()=>{const d=await autoLer();if(!d){toast("Não achei o backup automático.");return}mostrarImport(d)};
 function mergeById(dst,src){for(const x of src||[]){const i=dst.findIndex(y=>y.id===x.id);if(i>=0)dst[i]=x;else dst.push(x)}}
 async function doImport(replace){
   const d=pendingImport;if(!d)return;
@@ -276,6 +281,10 @@ async function doImport(replace){
 async function renderBackup(){
   $("lastBackup").textContent=DB.ultimoBackup?new Date(DB.ultimoBackup).toLocaleString("pt-BR"):"Nunca. Faça o primeiro!";
   $("verTxt").textContent=`Fernweh Viagens ${APP_VER}${NATIVE?" · app Android":" · site"}`;
+  if(NATIVE&&FSYS){$("autoBox").hidden=false;autoLer().then(a=>{
+    if(!a){$("autoTxt").textContent="Ainda não foi feito. Ele é salvo sozinho depois de cada mudança.";$("autoRestore").hidden=true;return}
+    $("autoTxt").textContent=`Salvo sozinho em ${new Date(a.exportadoEm).toLocaleString("pt-BR")}: ${plural(a.viagens.length,"viagem","viagens")} e ${plural((a.gastos||[]).length,"lançamento","lançamentos")}. Fica na pasta Documentos/FernwehViagens do celular, com uma cópia por semana das últimas 4 semanas (sem as fotos, pra não pesar).`;
+    $("autoRestore").hidden=false}).catch(()=>{})}
   try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();const used=e.usage||0,q=e.quota||1;
     $("useBar").style.width=Math.min(100,used/q*100).toFixed(1)+"%";$("useTxt").textContent=`${(used/1048576).toFixed(1)} MB usados de ${(q/1073741824).toFixed(1)} GB disponíveis`}
     else $("useTxt").textContent="Este navegador não informa o espaço."}catch(e){$("useTxt").textContent="Este navegador não informa o espaço."}
