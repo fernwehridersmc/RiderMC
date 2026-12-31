@@ -170,6 +170,37 @@ PLUGIN_METODOS_DEPOIS = '''    // ---- Fernweh: trajeto guardado no aparelho e e
         }
     }
 
+    // ---- Fernweh: abre o Instagram ou o Estrada X já com a imagem da viagem ----
+    @PluginMethod()
+    public void fernwehPostar(PluginCall call) {
+        String caminho = call.getString("uri");
+        String pacote = call.getString("pacote");
+        String texto = call.getString("texto", "");
+        if (caminho == null) {
+            call.reject("sem_imagem");
+            return;
+        }
+        try {
+            java.io.File f = new java.io.File(Uri.parse(caminho).getPath());
+            Uri cu = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("image/png");
+            i.putExtra(Intent.EXTRA_STREAM, cu);
+            i.putExtra(Intent.EXTRA_TEXT, texto);
+            i.setClipData(android.content.ClipData.newRawUri("", cu));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (pacote != null && pacote.length() > 0) {
+                i.setPackage(pacote);
+            }
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (android.content.ActivityNotFoundException e) {
+            call.reject("nao_instalado");
+        } catch (Exception e) {
+            call.reject("erro_postar: " + e.getMessage());
+        }
+    }
+
     @PluginMethod()
     public void openSettings(PluginCall call) {'''
 

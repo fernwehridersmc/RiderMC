@@ -278,6 +278,7 @@ async function renderArte(){
     const none=document.createElement("button");none.type="button";none.textContent="Sem foto";none.setAttribute("aria-pressed",String(!artFoto));none.onclick=()=>{artFoto=null;renderArte()};box.appendChild(none);
     for(const it of fs){const u=await fotoURL(it.f);if(!u)continue;const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",String(artFoto===it.f));b.setAttribute("aria-label","Usar foto de fundo");
       const im=document.createElement("img");im.src=u;im.alt="";b.appendChild(im);b.onclick=()=>{artFoto=it.f;renderArte()};box.appendChild(b)}}
+  if(document.activeElement!==$("artLeg"))artLegenda();
   await drawArte(t);
 }
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -286,7 +287,7 @@ function wrap(c,txt,max){const ws=String(txt).split(/\s+/);const lines=[];let l=
 async function drawArte(t){
   const tok=++artTok;try{await document.fonts.ready}catch(e){}
   const W=1080,H=artFmt==="story"?1920:1350;const cv=document.createElement("canvas");cv.width=W;cv.height=H;
-  const mapa=artModelo==="mapa";const btns=[$("artShare"),$("artSave")];
+  const mapa=artModelo==="mapa";const btns=[$("artShare"),$("artSave"),$("artIG"),$("artEX")];
   let espera=null;if(mapa)espera=setTimeout(()=>{if(tok===artTok)$("artLoad").hidden=false},250);
   btns.forEach(b=>b.disabled=true);
   try{if(mapa)await drawArteMapa(cv,t,tok);else await drawArteClassico(cv,t)}
@@ -435,6 +436,41 @@ function artName(){const t=DB.viagens.find(v=>v.id===artTripId);return`fernweh-$
 $("artSave").onclick=async()=>{const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
   if(NATIVE){await shareFile(b,artName(),"Imagem da viagem");return}
   downloadBlob(b,artName());toast("Imagem salva em Downloads.")};
+/* ---------- postar: legenda pronta + abre o Instagram ou o Estrada X com a imagem ---------- */
+function legendaPadrao(t){
+  const nomes=(t.paradas||[]).map(p=>p.nome).filter(Boolean);const vistos=[];for(const n of nomes)if(!vistos.includes(n))vistos.push(n);
+  const km=tripKm(t);
+  return[`${t.nome} 🏍️`,
+    [t.inicio?fmtPeriodo(t.inicio,t.fim):"",km?`${fmtKm(km)} km de estrada`:""].filter(Boolean).join(" · "),
+    vistos.length?`Paradas: ${vistos.slice(0,6).join(" → ")}`:"",
+    "",(DB.perfil&&DB.perfil.nomes)||"Fernweh Riders",
+    "#fernwehriders #viagemdemoto #mototurismo #motoviagem #estradaafora #partiumoto"].filter((x,i)=>x||i===3).join("\n");
+}
+function artLegenda(){const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;const el=$("artLeg");el.value=t.legenda||legendaPadrao(t)}
+$("artLeg").addEventListener("input",()=>{const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;t.legenda=$("artLeg").value;save()});
+$("artLegRefazer").onclick=()=>{const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;delete t.legenda;save();artLegenda();toast("Legenda refeita.")};
+async function copiarTexto(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const ta=document.createElement("textarea");ta.value=s;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok;
+}
+$("artLegCopiar").onclick=async()=>{toast(await copiarTexto($("artLeg").value)?"Legenda copiada. É só colar no app.":"Não consegui copiar. Segure no texto e copie.")};
+const REDE_APP={instagram:{nome:"Instagram",pacote:"com.instagram.android"},estradax:{nome:"Estrada X",pacote:"com.cbc.estradax"}};
+async function postarEm(rede){
+  const r=REDE_APP[rede];const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
+  const leg=$("artLeg").value;const copiou=await copiarTexto(leg);
+  if(NATIVE&&FSYS&&BG){
+    try{const b64=(await blobToDataURL(b)).split(",")[1];const f=await FSYS.writeFile({path:artName(),data:b64,directory:"CACHE"});
+      await BG.fernwehPostar({uri:f.uri,pacote:r.pacote,texto:leg});
+      toast(copiou?`Abrindo o ${r.nome}. A legenda já está copiada: segure no campo do texto e toque em Colar.`:`Abrindo o ${r.nome}.`,7000);return}
+    catch(e){const m=String(e&&(e.message||e)||"");
+      if(/nao_instalado/.test(m))toast(`Não achei o ${r.nome} neste celular. Escolha o app na lista.`,5000);
+      await shareFile(b,artName(),`Postar no ${r.nome}`);return}}
+  const f=new File([b],artName(),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Fernweh Viagens"});if(copiou)toast("A legenda já está copiada. É só colar.")}catch(e){}}
+  else{$("artSave").click();toast(copiou?"Imagem baixada e legenda copiada.":"Imagem baixada.")}
+}
+$("artIG").onclick=()=>postarEm("instagram");$("artEX").onclick=()=>postarEm("estradax");
 $("artShare").onclick=async()=>{const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
   if(NATIVE){await shareFile(b,artName(),"Fernweh Viagens");return}
   const f=new File([b],artName(),{type:"image/png"});

@@ -1254,7 +1254,7 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
     </div>
 
     <div id="vt-midia" class="section" hidden>
-      <button class="btn btn-ember" type="button" id="artOpen"><svg width="20" height="20"><use href="#i-share"/></svg>Criar imagem pra postar</button>
+      <button class="btn btn-ember" type="button" id="artOpen"><svg width="20" height="20"><use href="#i-share"/></svg>Postar no Instagram ou Estrada X</button>
       <div class="section"><h2>Fotos</h2><div class="grid" id="mdFotos"></div></div>
       <div class="section">
         <div class="between"><h2>Vídeos</h2><button class="btn btn-sm" type="button" id="vidAdd">+ Vídeo</button></div>
@@ -1476,7 +1476,7 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
   <!-- ======================= IMAGEM PRA POSTAR ======================= -->
   <section class="screen" id="scr-arte" hidden aria-labelledby="t-arte">
     <button class="back" type="button" id="artBack"><svg width="20" height="20"><use href="#i-back"/></svg>Viagem</button>
-    <h3 id="t-arte">Imagem pra postar</h3>
+    <h3 id="t-arte">Postar a viagem</h3>
     <div class="chips" id="artModelo" role="group" aria-label="Modelo"></div>
     <div class="chips" id="artFmt" role="group" aria-label="Formato"></div>
     <div class="section" style="gap:6px" id="artFundoBox"><span class="hint">Foto de fundo</span><div class="picks" id="artFotos"></div></div>
@@ -1484,10 +1484,27 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
       <input id="artSlotFile" type="file" accept="image/*" hidden></div>
     <div class="chips" id="artOpts" role="group" aria-label="O que mostrar"></div>
     <div class="artwrap" id="artWrap"><span class="artload" id="artLoad" hidden>Carregando o mapa…</span><canvas id="artCanvas" width="1080" height="1920" role="img" aria-label="Prévia da imagem da viagem"></canvas></div>
+    <div class="card flat section" id="artLegBox"><b>Legenda</b>
+      <textarea id="artLeg" rows="7" aria-label="Legenda da postagem"></textarea>
+      <div class="row"><button class="btn btn-sm" type="button" id="artLegCopiar">Copiar legenda</button><button class="btn btn-sm btn-ghost" type="button" id="artLegRefazer">Refazer legenda</button></div>
+    </div>
     <div class="row">
-      <button class="btn btn-ember grow" type="button" id="artShare">Compartilhar</button>
+      <button class="btn btn-ember grow" type="button" id="artIG">Postar no Instagram</button>
+      <button class="btn btn-ember grow" type="button" id="artEX">Postar no Estrada X</button>
+    </div>
+    <div class="row">
+      <button class="btn grow" type="button" id="artShare">Outro app</button>
       <button class="btn grow" type="button" id="artSave">Salvar imagem</button>
     </div>
+    <details class="lnajuda"><summary>Como postar</summary>
+      <ol>
+        <li>Escolha o modelo, o formato (Story ou Feed) e as fotos.</li>
+        <li>Confira a legenda. Pode mudar o texto à vontade.</li>
+        <li>Toque em <b>Postar no Instagram</b> ou <b>Postar no Estrada X</b>. A legenda já vai copiada e o app abre com a imagem.</li>
+        <li>No Instagram, escolha Feed ou Story. Na tela da legenda, segure o dedo no campo e toque em <b>Colar</b>.</li>
+        <li>Confira e publique. O Fernweh não publica nada sozinho.</li>
+      </ol>
+    </details>
   </section>
 
   <!-- ======================= DOCUMENTOS ======================= -->
@@ -1946,7 +1963,7 @@ const BR_UF={"AC":{"n":"Acre","r":[[[-73.61,-7.2],[-72.66,-7.62],[-70.37,-8.14],
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.14";
+const APP_VER="2.15";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -2107,6 +2124,43 @@ function atualizarMonumentos(){
   }
   DB.monVer=MON_VER;
 }
+/* junta repetidos (mesmo monumento ou mesmo item de manutenção com id diferente).
+   Acontecia quando o app abria vazio, criava a lista padrão com ids novos e depois
+   o backup era juntado: cada monumento ficava duas vezes. Nunca perde carimbo nem anotação. */
+function juntarRepetidos(){
+  let mudou=0;const sl=x=>slug(x||"").replace(/-/g,"");
+  /* monumentos: mesmo número da lista oficial, ou mesmo nome quando não tem número */
+  const troca={};const grupos=new Map();
+  for(const m of DB.monumentos){const k=m.num!=null?"n"+m.num:"s"+sl(m.nome);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(m)}
+  const novos=[];
+  for(const g of grupos.values()){
+    if(g.length===1){novos.push(g[0]);continue}
+    const peso=m=>(m.visitado?8:0)+(m.carimbo?4:0)+(m.parada?2:0)+(m.obs?1:0);
+    g.sort((a,b)=>peso(b)-peso(a));const b=g[0];
+    for(const o of g.slice(1)){
+      if(o.visitado&&!b.visitado){b.visitado=true;b.data=o.data||b.data}
+      else if(o.visitado&&o.data&&(!b.data||o.data<b.data))b.data=o.data; /* fica a primeira visita */
+      if(o.carimbo)b.carimbo=true;
+      if(o.obs&&!(b.obs||"").includes(o.obs))b.obs=b.obs?b.obs+"\n"+o.obs:o.obs;
+      if(!b.parada&&o.parada)b.parada=o.parada;
+      if(o.aprox===false&&b.aprox!==false&&o.lat!=null){b.lat=o.lat;b.lon=o.lon;b.aprox=false}
+      troca[o.id]=b.id;mudou++}
+    novos.push(b)}
+  if(mudou){DB.monumentos=novos;
+    for(const t of DB.viagens)for(const d of t.destinos||[])if(d.mon&&troca[d.mon])d.mon=troca[d.mon]}
+  /* itens de manutenção com o mesmo nome: fica o que tem a última troca registrada */
+  const ti={},vistos=new Map(),itens=[];let mi=0;
+  for(const it of DB.itens){const k=sl(it.nome);const b=vistos.get(k);
+    if(!b){vistos.set(k,it);itens.push(it);continue}
+    if((it.ultKm||0)>(b.ultKm||0)){b.ultKm=it.ultKm}
+    if((it.ultData||"")>(b.ultData||""))b.ultData=it.ultData;
+    ti[it.id]=b.id;mi++}
+  if(mi){DB.itens=itens;for(const g of DB.gastos)if(g.itemId&&ti[g.itemId])g.itemId=ti[g.itemId]}
+  /* viagens, gastos, check-ins e o resto: o mesmo id nunca fica duas vezes */
+  for(const k of["viagens","gastos","checkins","posts","docs","pessoas"]){const ids=new Set();const a=DB[k].filter(x=>{if(!x||!x.id)return true;if(ids.has(x.id))return false;ids.add(x.id);return true});
+    if(a.length!==DB[k].length){mudou+=DB[k].length-a.length;DB[k]=a}}
+  return mudou+mi;
+}
 function fresh(){return{versao:5,viagens:[],gastos:[],itens:DEFAULT_ITENS.map(i=>({id:uid("m"),...i,ultKm:null,ultData:""})),moto:{nome:"Master Ride",placa:"",tanque:16,odo:null,odoData:""},
   monumentos:defaultMon(),posts:[],checkins:[],docs:[],pessoas:[],perfil:{nomes:"Paola & Deverson",insta:"@fernweh_riders",ex:"@namotojuntospd",casa:CASA_PADRAO,casaNome:"Pato Branco - PR",contatos:"",tema:""},conqVistas:[],ultimoBackup:null}}
 function normalize(d){
@@ -2171,7 +2225,7 @@ async function load(){
   let recuperado=null;
   if(!contaDados(d)){const a=await autoLer();if(contaDados(a)){recuperado=a;d=Object.assign({},d||{},a);lido=true}}
   if(!lido){travado=true;DB=normalize(null);atualizarMonumentos();DB.conqVistas=[];setTimeout(avisoTravado,1500);return}
-  DB=normalize(d);atualizarMonumentos();
+  DB=normalize(d);atualizarMonumentos();juntarRepetidos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id); /* não festeja o que já existia */
   await flush();
   if(!saveFail){try{localStorage.removeItem(OLD_KEY)}catch(e){}}
@@ -3727,6 +3781,7 @@ async function renderArte(){
     const none=document.createElement("button");none.type="button";none.textContent="Sem foto";none.setAttribute("aria-pressed",String(!artFoto));none.onclick=()=>{artFoto=null;renderArte()};box.appendChild(none);
     for(const it of fs){const u=await fotoURL(it.f);if(!u)continue;const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",String(artFoto===it.f));b.setAttribute("aria-label","Usar foto de fundo");
       const im=document.createElement("img");im.src=u;im.alt="";b.appendChild(im);b.onclick=()=>{artFoto=it.f;renderArte()};box.appendChild(b)}}
+  if(document.activeElement!==$("artLeg"))artLegenda();
   await drawArte(t);
 }
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -3735,7 +3790,7 @@ function wrap(c,txt,max){const ws=String(txt).split(/\s+/);const lines=[];let l=
 async function drawArte(t){
   const tok=++artTok;try{await document.fonts.ready}catch(e){}
   const W=1080,H=artFmt==="story"?1920:1350;const cv=document.createElement("canvas");cv.width=W;cv.height=H;
-  const mapa=artModelo==="mapa";const btns=[$("artShare"),$("artSave")];
+  const mapa=artModelo==="mapa";const btns=[$("artShare"),$("artSave"),$("artIG"),$("artEX")];
   let espera=null;if(mapa)espera=setTimeout(()=>{if(tok===artTok)$("artLoad").hidden=false},250);
   btns.forEach(b=>b.disabled=true);
   try{if(mapa)await drawArteMapa(cv,t,tok);else await drawArteClassico(cv,t)}
@@ -3884,6 +3939,41 @@ function artName(){const t=DB.viagens.find(v=>v.id===artTripId);return`fernweh-$
 $("artSave").onclick=async()=>{const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
   if(NATIVE){await shareFile(b,artName(),"Imagem da viagem");return}
   downloadBlob(b,artName());toast("Imagem salva em Downloads.")};
+/* ---------- postar: legenda pronta + abre o Instagram ou o Estrada X com a imagem ---------- */
+function legendaPadrao(t){
+  const nomes=(t.paradas||[]).map(p=>p.nome).filter(Boolean);const vistos=[];for(const n of nomes)if(!vistos.includes(n))vistos.push(n);
+  const km=tripKm(t);
+  return[`${t.nome} 🏍️`,
+    [t.inicio?fmtPeriodo(t.inicio,t.fim):"",km?`${fmtKm(km)} km de estrada`:""].filter(Boolean).join(" · "),
+    vistos.length?`Paradas: ${vistos.slice(0,6).join(" → ")}`:"",
+    "",(DB.perfil&&DB.perfil.nomes)||"Fernweh Riders",
+    "#fernwehriders #viagemdemoto #mototurismo #motoviagem #estradaafora #partiumoto"].filter((x,i)=>x||i===3).join("\n");
+}
+function artLegenda(){const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;const el=$("artLeg");el.value=t.legenda||legendaPadrao(t)}
+$("artLeg").addEventListener("input",()=>{const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;t.legenda=$("artLeg").value;save()});
+$("artLegRefazer").onclick=()=>{const t=DB.viagens.find(v=>v.id===artTripId);if(!t)return;delete t.legenda;save();artLegenda();toast("Legenda refeita.")};
+async function copiarTexto(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const ta=document.createElement("textarea");ta.value=s;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok;
+}
+$("artLegCopiar").onclick=async()=>{toast(await copiarTexto($("artLeg").value)?"Legenda copiada. É só colar no app.":"Não consegui copiar. Segure no texto e copie.")};
+const REDE_APP={instagram:{nome:"Instagram",pacote:"com.instagram.android"},estradax:{nome:"Estrada X",pacote:"com.cbc.estradax"}};
+async function postarEm(rede){
+  const r=REDE_APP[rede];const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
+  const leg=$("artLeg").value;const copiou=await copiarTexto(leg);
+  if(NATIVE&&FSYS&&BG){
+    try{const b64=(await blobToDataURL(b)).split(",")[1];const f=await FSYS.writeFile({path:artName(),data:b64,directory:"CACHE"});
+      await BG.fernwehPostar({uri:f.uri,pacote:r.pacote,texto:leg});
+      toast(copiou?`Abrindo o ${r.nome}. A legenda já está copiada: segure no campo do texto e toque em Colar.`:`Abrindo o ${r.nome}.`,7000);return}
+    catch(e){const m=String(e&&(e.message||e)||"");
+      if(/nao_instalado/.test(m))toast(`Não achei o ${r.nome} neste celular. Escolha o app na lista.`,5000);
+      await shareFile(b,artName(),`Postar no ${r.nome}`);return}}
+  const f=new File([b],artName(),{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Fernweh Viagens"});if(copiou)toast("A legenda já está copiada. É só colar.")}catch(e){}}
+  else{$("artSave").click();toast(copiou?"Imagem baixada e legenda copiada.":"Imagem baixada.")}
+}
+$("artIG").onclick=()=>postarEm("instagram");$("artEX").onclick=()=>postarEm("estradax");
 $("artShare").onclick=async()=>{const b=await artBlob();if(!b){toast("Não consegui gerar a imagem.");return}
   if(NATIVE){await shareFile(b,artName(),"Fernweh Viagens");return}
   const f=new File([b],artName(),{type:"image/png"});
@@ -4245,7 +4335,7 @@ async function doImport(replace){
   if(!replace&&Array.isArray(d.monumentos))mergeById(DB.monumentos,d.monumentos);
   if(!replace&&d.moto){if(d.moto.odo!=null&&(DB.moto.odo==null||d.moto.odo>DB.moto.odo)){DB.moto.odo=d.moto.odo;DB.moto.odoData=d.moto.odoData}
     if(!DB.moto.placa&&d.moto.placa){DB.moto.placa=d.moto.placa;DB.moto.nome=d.moto.nome||DB.moto.nome;if(d.moto.tanque)DB.moto.tanque=d.moto.tanque}}
-  if(replace)DB.monVer=d.monVer||1;atualizarMonumentos();
+  if(replace)DB.monVer=d.monVer||1;atualizarMonumentos();juntarRepetidos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id);
   else DB.conqVistas=[...new Set([...DB.conqVistas,...(d.conqVistas||conquistas().filter(c=>c.ok).map(c=>c.id))])];
   for(const[id,du]of Object.entries(d.fotos||{})){try{await fotoPut(id,await dataURLToBlob(du))}catch(e){}}
@@ -4273,7 +4363,19 @@ async function renderBackup(){
   go("inicio");
   if(REC&&REC.ativo&&NATIVE){await autoResume();if(screen==="inicio")renderHome()}
   importShared();
+  /* widget "Iniciar viagem" da tela inicial */
+  if(APPN){try{const r=APPN.getLaunchUrl&&await APPN.getLaunchUrl();if(r&&r.url)await pelaTelaInicial(r.url)}catch(e){}
+    if(APPN.addListener)APPN.addListener("appUrlOpen",e=>{pelaTelaInicial(e&&e.url).catch(()=>{})})}
 })();
+/* cada toque no widget tem a hora do toque no endereço: o mesmo toque nunca inicia duas gravações */
+async function pelaTelaInicial(url){
+  const m=String(url||"").match(/^fernweh:\/\/gravar(?:\?t=(\d+))?/);if(!m)return;
+  const t=m[1]||"";if(t){if(localStorage.getItem("fw_widget_t")===t)return;localStorage.setItem("fw_widget_t",t)}
+  go("gravar");
+  if(REC&&REC.ativo){toast("A viagem já está sendo gravada.");return}
+  if(travado){avisoTravado();return}
+  await startRec();
+}
 if(!NATIVE&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 

@@ -80,4 +80,8 @@ st.write_text(x, encoding="utf-8")
 import patch_gps
 patch_gps.aplicar(APP)
 
+# ---------- widget da tela inicial: Iniciar viagem ----------
+import patch_widget
+patch_widget.aplicar(APP)
+
 print(f"Android ajustado: versão 2.{run} (código {run})")

@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.14";
+const APP_VER="2.15";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -161,6 +161,43 @@ function atualizarMonumentos(){
   }
   DB.monVer=MON_VER;
 }
+/* junta repetidos (mesmo monumento ou mesmo item de manutenção com id diferente).
+   Acontecia quando o app abria vazio, criava a lista padrão com ids novos e depois
+   o backup era juntado: cada monumento ficava duas vezes. Nunca perde carimbo nem anotação. */
+function juntarRepetidos(){
+  let mudou=0;const sl=x=>slug(x||"").replace(/-/g,"");
+  /* monumentos: mesmo número da lista oficial, ou mesmo nome quando não tem número */
+  const troca={};const grupos=new Map();
+  for(const m of DB.monumentos){const k=m.num!=null?"n"+m.num:"s"+sl(m.nome);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(m)}
+  const novos=[];
+  for(const g of grupos.values()){
+    if(g.length===1){novos.push(g[0]);continue}
+    const peso=m=>(m.visitado?8:0)+(m.carimbo?4:0)+(m.parada?2:0)+(m.obs?1:0);
+    g.sort((a,b)=>peso(b)-peso(a));const b=g[0];
+    for(const o of g.slice(1)){
+      if(o.visitado&&!b.visitado){b.visitado=true;b.data=o.data||b.data}
+      else if(o.visitado&&o.data&&(!b.data||o.data<b.data))b.data=o.data; /* fica a primeira visita */
+      if(o.carimbo)b.carimbo=true;
+      if(o.obs&&!(b.obs||"").includes(o.obs))b.obs=b.obs?b.obs+"\n"+o.obs:o.obs;
+      if(!b.parada&&o.parada)b.parada=o.parada;
+      if(o.aprox===false&&b.aprox!==false&&o.lat!=null){b.lat=o.lat;b.lon=o.lon;b.aprox=false}
+      troca[o.id]=b.id;mudou++}
+    novos.push(b)}
+  if(mudou){DB.monumentos=novos;
+    for(const t of DB.viagens)for(const d of t.destinos||[])if(d.mon&&troca[d.mon])d.mon=troca[d.mon]}
+  /* itens de manutenção com o mesmo nome: fica o que tem a última troca registrada */
+  const ti={},vistos=new Map(),itens=[];let mi=0;
+  for(const it of DB.itens){const k=sl(it.nome);const b=vistos.get(k);
+    if(!b){vistos.set(k,it);itens.push(it);continue}
+    if((it.ultKm||0)>(b.ultKm||0)){b.ultKm=it.ultKm}
+    if((it.ultData||"")>(b.ultData||""))b.ultData=it.ultData;
+    ti[it.id]=b.id;mi++}
+  if(mi){DB.itens=itens;for(const g of DB.gastos)if(g.itemId&&ti[g.itemId])g.itemId=ti[g.itemId]}
+  /* viagens, gastos, check-ins e o resto: o mesmo id nunca fica duas vezes */
+  for(const k of["viagens","gastos","checkins","posts","docs","pessoas"]){const ids=new Set();const a=DB[k].filter(x=>{if(!x||!x.id)return true;if(ids.has(x.id))return false;ids.add(x.id);return true});
+    if(a.length!==DB[k].length){mudou+=DB[k].length-a.length;DB[k]=a}}
+  return mudou+mi;
+}
 function fresh(){return{versao:5,viagens:[],gastos:[],itens:DEFAULT_ITENS.map(i=>({id:uid("m"),...i,ultKm:null,ultData:""})),moto:{nome:"Master Ride",placa:"",tanque:16,odo:null,odoData:""},
   monumentos:defaultMon(),posts:[],checkins:[],docs:[],pessoas:[],perfil:{nomes:"Paola & Deverson",insta:"@fernweh_riders",ex:"@namotojuntospd",casa:CASA_PADRAO,casaNome:"Pato Branco - PR",contatos:"",tema:""},conqVistas:[],ultimoBackup:null}}
 function normalize(d){
@@ -225,7 +262,7 @@ async function load(){
   let recuperado=null;
   if(!contaDados(d)){const a=await autoLer();if(contaDados(a)){recuperado=a;d=Object.assign({},d||{},a);lido=true}}
   if(!lido){travado=true;DB=normalize(null);atualizarMonumentos();DB.conqVistas=[];setTimeout(avisoTravado,1500);return}
-  DB=normalize(d);atualizarMonumentos();
+  DB=normalize(d);atualizarMonumentos();juntarRepetidos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id); /* não festeja o que já existia */
   await flush();
   if(!saveFail){try{localStorage.removeItem(OLD_KEY)}catch(e){}}

@@ -270,7 +270,7 @@ async function doImport(replace){
   if(!replace&&Array.isArray(d.monumentos))mergeById(DB.monumentos,d.monumentos);
   if(!replace&&d.moto){if(d.moto.odo!=null&&(DB.moto.odo==null||d.moto.odo>DB.moto.odo)){DB.moto.odo=d.moto.odo;DB.moto.odoData=d.moto.odoData}
     if(!DB.moto.placa&&d.moto.placa){DB.moto.placa=d.moto.placa;DB.moto.nome=d.moto.nome||DB.moto.nome;if(d.moto.tanque)DB.moto.tanque=d.moto.tanque}}
-  if(replace)DB.monVer=d.monVer||1;atualizarMonumentos();
+  if(replace)DB.monVer=d.monVer||1;atualizarMonumentos();juntarRepetidos();
   if(DB.conqVistas==null)DB.conqVistas=conquistas().filter(c=>c.ok).map(c=>c.id);
   else DB.conqVistas=[...new Set([...DB.conqVistas,...(d.conqVistas||conquistas().filter(c=>c.ok).map(c=>c.id))])];
   for(const[id,du]of Object.entries(d.fotos||{})){try{await fotoPut(id,await dataURLToBlob(du))}catch(e){}}
@@ -298,6 +298,18 @@ async function renderBackup(){
   go("inicio");
   if(REC&&REC.ativo&&NATIVE){await autoResume();if(screen==="inicio")renderHome()}
   importShared();
+  /* widget "Iniciar viagem" da tela inicial */
+  if(APPN){try{const r=APPN.getLaunchUrl&&await APPN.getLaunchUrl();if(r&&r.url)await pelaTelaInicial(r.url)}catch(e){}
+    if(APPN.addListener)APPN.addListener("appUrlOpen",e=>{pelaTelaInicial(e&&e.url).catch(()=>{})})}
 })();
+/* cada toque no widget tem a hora do toque no endereço: o mesmo toque nunca inicia duas gravações */
+async function pelaTelaInicial(url){
+  const m=String(url||"").match(/^fernweh:\/\/gravar(?:\?t=(\d+))?/);if(!m)return;
+  const t=m[1]||"";if(t){if(localStorage.getItem("fw_widget_t")===t)return;localStorage.setItem("fw_widget_t",t)}
+  go("gravar");
+  if(REC&&REC.ativo){toast("A viagem já está sendo gravada.");return}
+  if(travado){avisoTravado();return}
+  await startRec();
+}
 if(!NATIVE&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
