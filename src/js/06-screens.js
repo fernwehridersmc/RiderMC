@@ -5,6 +5,8 @@ function renderMoto(){
   const ano=thisYear();const gA=DB.gastos.filter(g=>(g.data||"").startsWith(ano));
   const kmAno=reais().filter(v=>v.inicio&&v.inicio.startsWith(ano)).reduce((a,v)=>a+tripKm(v),0);
   $("mStats").innerHTML=statBox(o.km!=null?fmtKm(o.km):"–","odômetro (km)",true)+statBox(k?fmtN(k):"–","km/l médio")+statBox(aut?"~"+fmtKm(aut)+" km":"–","autonomia")+statBox(fmtR0(totalGastos(gA.filter(g=>g.cat==="combustivel"||g.cat==="manutencao"))),"moto em "+ano);
+  const kmO=kmOdoAno(ano);
+  $("mKmAno").innerHTML=kmO?`Em ${ano} a moto rodou <b class="num">${fmtKm(kmO)} km</b> pelo odômetro, contando viagens, rolês e ida ao trabalho${kmAno>0?`. Desses, <b class="num">${fmtKm(Math.min(kmAno,kmO))} km</b> foram em viagens gravadas`:""}.`:`Lance os abastecimentos com o odômetro, até os do dia a dia, que o app mostra aqui quantos km a moto rodou em ${ano}.`;
   const al=[];
   if(o.km==null)al.push(`<div class="alert warn" style="cursor:default"><span class="grow"><b>Informe o odômetro</b><small>Sem ele o app não sabe quantos km faltam pra cada troca.</small></span><button class="btn btn-sm" type="button" id="mOdoNow">Informar</button></div>`);
   const np=problemas().length;if(np)al.push(`<button type="button" class="alert bad" data-go="revisar"><span class="badge bad">Conferir</span><span class="grow"><b>${plural(np,"coisa pra conferir","coisas pra conferir")}</b><small>Lançamentos que parecem errados</small></span><span class="chev">${ic("chev",18)}</span></button>`);

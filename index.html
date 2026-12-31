@@ -1122,6 +1122,7 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
 .lnajuda summary{font-weight:800;cursor:pointer;min-height:28px;display:flex;align-items:center}
 .lnajuda ol{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
 .file-btn.busy{opacity:.7;pointer-events:none}
+.alert.lncarro{opacity:.62}
 
 </style>
 </head>
@@ -1358,6 +1359,7 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
         <button class="btn btn-sm" type="button" id="mEdit">Editar</button>
       </div>
       <div class="stats" id="mStats"></div>
+      <p class="note" id="mKmAno"></p>
       <button class="btn" type="button" id="mOdoBtn">Atualizar odômetro</button>
     </div>
     <div class="list" id="mAlerts"></div>
@@ -1627,6 +1629,8 @@ nav.tabs .alertdot{position:absolute;top:9px;right:calc(50% - 18px);width:10px;h
     <form class="f" id="lnForm" hidden>
       <div class="full lnmapa" id="lnMapa"></div>
       <p class="full hint" id="lnInfo"></p>
+      <div class="full section" style="gap:6px"><span class="hint">Foi de moto ou de carro?</span><div class="chips" id="lnVeic"><button type="button" class="chip" data-vc="moto" aria-pressed="true">De moto</button><button type="button" class="chip" data-vc="carro" aria-pressed="false">De carro</button></div></div>
+      <p class="full note" id="lnCarroInfo" hidden>Dia de carro não vira viagem e não soma km, gasto nem consumo da moto. O dia fica marcado como carro na lista, e dá pra trocar depois.</p>
       <div class="full section" style="gap:6px"><span class="hint">Viagem de mais de um dia? Toque nos outros dias</span><div class="chips" id="lnDiasSel"></div></div>
       <label class="full" for="lnNome">Nome da viagem<input id="lnNome" type="text" placeholder="Ex.: Serra do Rio do Rastro"></label>
       <label for="lnDe">Saída<input id="lnDe" type="time"></label>
@@ -1963,7 +1967,7 @@ const BR_UF={"AC":{"n":"Acre","r":[[[-73.61,-7.2],[-72.66,-7.62],[-70.37,-8.14],
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.15";
+const APP_VER="2.16";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -2250,6 +2254,14 @@ function odoAtual(){let best=null,bestData="";
   for(const i of DB.itens)if(i.ultKm!=null&&(best==null||i.ultKm>best)){best=i.ultKm;bestData=i.ultData||""}
   if(DB.moto.odo!=null&&(best==null||DB.moto.odo>=best)){best=DB.moto.odo;bestData=DB.moto.odoData}
   return{km:best,data:bestData}}
+/* km que a moto rodou no ano pelo odômetro: viagens, rolês e ida ao trabalho, tudo junto */
+function kmOdoAno(y){const L=[];
+  for(const g of DB.gastos)if(g.odo!=null&&g.data)L.push([g.data,+g.odo]);
+  for(const i of DB.itens)if(i.ultKm!=null&&i.ultData)L.push([i.ultData,+i.ultKm]);
+  if(DB.moto.odo!=null&&DB.moto.odoData)L.push([DB.moto.odoData,+DB.moto.odo]);
+  const no=L.filter(x=>x[0].startsWith(y)).map(x=>x[1]),antes=L.filter(x=>x[0]<y).map(x=>x[1]);
+  if(!no.length)return null;const ini=antes.length?Math.max(...antes):Math.min(...no),fim=Math.max(...no);
+  return fim>ini?fim-ini:null}
 /* faixa possível pra uma moto 150 cc: fora disso é erro de digitação */
 const KML_MIN=12,KML_MAX=65,PRECO_MIN=3,PRECO_MAX=15;
 function tanque(){return+DB.moto.tanque>0?+DB.moto.tanque:16}
@@ -3076,7 +3088,8 @@ function tripForDate(d){if(!d)return null;const v=reais().find(v=>v.inicio&&d>=v
 function openGastoSheet(o){
   gConfirm=false;gOnSave=o.onSave||null;
   if(o.id){const g=DB.gastos.find(g=>g.id===o.id);if(!g)return;editG={...g}}
-  else{const data=o.data||todayISO();editG={id:uid("g"),cat:o.cat||"comida",valor:null,data,litros:null,preco:null,cheio:true,odo:null,local:o.local||"",desc:"",itemId:null,viagemId:o.viagemId!==undefined?o.viagemId:tripForDate(data),_novo:true}}
+  else{const data=o.data||todayISO();editG={id:uid("g"),cat:o.cat||"comida",valor:null,data,litros:null,preco:null,cheio:true,odo:null,local:o.local||"",desc:"",itemId:null,viagemId:o.viagemId!==undefined?o.viagemId:(REC&&REC.ativo?"__rec":tripForDate(data)),_novo:true}}
+  if(REC&&REC.ativo&&!editG.viagemId&&(REC.gastoIds||[]).includes(editG.id))editG.viagemId="__rec";
   $("shGastoT").textContent=editG._novo?(editG.cat==="combustivel"?"Abastecimento":editG.cat==="manutencao"?"Serviço na moto":"Lançar gasto"):"Editar lançamento";
   setNum($("gValor"),editG.valor,2);$("gData").value=editG.data||"";
   setNum($("gLitros"),editG.litros,2);setNum($("gPreco"),editG.preco,2);
@@ -3090,7 +3103,7 @@ function openGastoSheet(o){
 }
 function fillTripSelect(){
   const vs=[...DB.viagens].sort(sortTrips);
-  $("gViagem").innerHTML=`<option value="">Nenhuma (gasto avulso)</option>`+vs.map(v=>`<option value="${v.id}"${v.id===editG.viagemId?" selected":""}>${esc(v.nome)} · ${esc(fmtPeriodo(v.inicio,v.fim))}</option>`).join("");
+  $("gViagem").innerHTML=(REC&&REC.ativo?`<option value="__rec"${editG.viagemId==="__rec"?" selected":""}>A viagem que está sendo gravada</option>`:"")+`<option value="">Nenhuma (rolê ou dia a dia: conta só pra moto)</option>`+vs.map(v=>`<option value="${v.id}"${v.id===editG.viagemId?" selected":""}>${esc(v.nome)} · ${esc(fmtPeriodo(v.inicio,v.fim))}</option>`).join("");
 }
 function renderGTypes(){
   typeGrid($("gTypes"),CATS,editG.cat,id=>{editG.cat=id;renderGTypes();gWarn()});
@@ -3132,6 +3145,11 @@ $("fGasto").addEventListener("submit",e=>{
   const g=readGasto();
   if(g.valor==null||g.valor<0){toast("Informe o valor.");$("gValor").focus();return}
   const W=gWarn();if(W.length&&!gConfirm){gConfirm=true;gWarn();toast("Tem algo estranho. Corrija, ou toque de novo pra salvar assim.");$("gWarn").scrollIntoView({behavior:"smooth",block:"center"});return}
+  /* viagem que está sendo gravada: o lançamento entra nela quando a gravação terminar */
+  if(REC){const ids=REC.gastoIds=REC.gastoIds||[];const k=ids.indexOf(g.id);
+    if(g.viagemId==="__rec"){g.viagemId=null;if(k<0)ids.push(g.id);if(g.cat==="combustivel"){REC.kmFuel=REC.km||0;autAvisou=false}recSave(true)}
+    else if(k>=0){ids.splice(k,1);recSave(true)}}
+  else if(g.viagemId==="__rec")g.viagemId=null;
   const i=DB.gastos.findIndex(x=>x.id===g.id);if(i>=0)DB.gastos[i]=g;else DB.gastos.push(g);
   if(g.odo!=null&&(DB.moto.odo==null||g.odo>DB.moto.odo)){DB.moto.odo=g.odo;DB.moto.odoData=g.data}
   save();closeSheet("shGasto");
@@ -3508,6 +3526,8 @@ function renderMoto(){
   const ano=thisYear();const gA=DB.gastos.filter(g=>(g.data||"").startsWith(ano));
   const kmAno=reais().filter(v=>v.inicio&&v.inicio.startsWith(ano)).reduce((a,v)=>a+tripKm(v),0);
   $("mStats").innerHTML=statBox(o.km!=null?fmtKm(o.km):"–","odômetro (km)",true)+statBox(k?fmtN(k):"–","km/l médio")+statBox(aut?"~"+fmtKm(aut)+" km":"–","autonomia")+statBox(fmtR0(totalGastos(gA.filter(g=>g.cat==="combustivel"||g.cat==="manutencao"))),"moto em "+ano);
+  const kmO=kmOdoAno(ano);
+  $("mKmAno").innerHTML=kmO?`Em ${ano} a moto rodou <b class="num">${fmtKm(kmO)} km</b> pelo odômetro, contando viagens, rolês e ida ao trabalho${kmAno>0?`. Desses, <b class="num">${fmtKm(Math.min(kmAno,kmO))} km</b> foram em viagens gravadas`:""}.`:`Lance os abastecimentos com o odômetro, até os do dia a dia, que o app mostra aqui quantos km a moto rodou em ${ano}.`;
   const al=[];
   if(o.km==null)al.push(`<div class="alert warn" style="cursor:default"><span class="grow"><b>Informe o odômetro</b><small>Sem ele o app não sabe quantos km faltam pra cada troca.</small></span><button class="btn btn-sm" type="button" id="mOdoNow">Informar</button></div>`);
   const np=problemas().length;if(np)al.push(`<button type="button" class="alert bad" data-go="revisar"><span class="badge bad">Conferir</span><span class="grow"><b>${plural(np,"coisa pra conferir","coisas pra conferir")}</b><small>Lançamentos que parecem errados</small></span><span class="chev">${ic("chev",18)}</span></button>`);
@@ -4248,7 +4268,7 @@ $("recStopBtn").onclick=()=>{const tb=$("recTypes");tb.hidden=!tb.hidden;
     if(!p){toast("Ainda sem sinal do GPS. Tente de novo em instantes.");return}
     REC.paradas.push({tipo:b.dataset.rt,lat:p.lat,lon:p.lon,t:Date.now()});recSave(true);
     tb.hidden=true;updateRecLive();toast(`Parada marcada (${tipo(b.dataset.rt).nome}). Nome e fotos você coloca depois.`)})};
-$("recFuelBtn").onclick=()=>openGastoSheet({cat:"combustivel",viagemId:null,onSave:g=>{if(!REC)return;REC.gastoIds.push(g.id);REC.kmFuel=REC.km||0;autAvisou=false;recSave(true);updateRecLive()}});
+$("recFuelBtn").onclick=()=>openGastoSheet({cat:"combustivel",onSave:()=>{if(REC)updateRecLive()}});
 $("recCheckinBtn").onclick=()=>openCkSheet({viagemId:"__rec"});
 $("recAvisarBtn").onclick=openAvisar;
 $("recPill").onclick=()=>go("gravar");
@@ -4639,7 +4659,9 @@ function tlTempo(v){
 /* junta todos os pontos com hora que o arquivo tiver.
    alt: só a altitude que veio do GPS (a do wi-fi não é confiável) */
 function tlPontos(j){
-  const P=[];
+  const P=[];P.ativ=[];
+  const tipo=(x,ini,fim)=>{if(!x||ini==null||fim==null||fim<=ini)return;const t=String(x).toUpperCase();
+    const v=/MOTORCYCL/.test(t)?"moto":/PASSENGER|VEHICLE|CAR|DRIVING|TAXI|BUS/.test(t)?"carro":/WALK|RUN|FOOT|CYCL|BIKE/.test(t)?"pe":null;if(v)P.ativ.push({ini,fim,v})};
   const add=(c,t,alt,acc)=>{c=tlCoord(c);t=tlTempo(t);if(!c||t==null)return;
     P.push({la:c[0],lo:c[1],t,ele:(alt!=null&&isFinite(+alt))?+alt:null,acc:(acc!=null&&isFinite(+acc))?+acc:null})};
   /* formato novo: o arquivo que o celular exporta (Android: objeto com semanticSegments; iPhone: uma lista) */
@@ -4649,7 +4671,7 @@ function tlPontos(j){
       let t=p.time??null;
       if(t==null&&p.durationMinutesOffsetFromStartTime!=null&&ini!=null)t=ini+(+p.durationMinutesOffsetFromStartTime)*60000;
       add(p.point,t)}
-    if(s.activity){add(s.activity.start,ini);add(s.activity.end,fim)}
+    if(s.activity){add(s.activity.start,ini);add(s.activity.end,fim);tipo((s.activity.topCandidate||{}).type,ini,fim)}
     if(s.visit){const loc=(s.visit.topCandidate||{}).placeLocation;add(loc,ini);add(loc,fim)}
   };
   if(Array.isArray(j))j.forEach(seg);
@@ -4664,7 +4686,7 @@ function tlPontos(j){
     if(Array.isArray(j.timelineObjects))for(const o of j.timelineObjects){if(!o)continue;
       const a=o.activitySegment,v=o.placeVisit;
       if(a){const d=a.duration||{};const ini=tlTempo(d.startTimestamp??d.startTimestampMs),fim=tlTempo(d.endTimestamp??d.endTimestampMs);
-        add(a.startLocation,ini);add(a.endLocation,fim);
+        add(a.startLocation,ini);add(a.endLocation,fim);tipo(a.activityType,ini,fim);
         const raw=(a.simplifiedRawPath&&a.simplifiedRawPath.points)||[];
         raw.forEach(p=>add(p,p.timestamp??p.timestampMs));
         if(!raw.length&&ini!=null&&fim!=null){const w=(a.waypointPath&&a.waypointPath.waypoints)||[];
@@ -4753,11 +4775,11 @@ async function lerArquivosTl(files){
   const btn=$("lnFileLbl");btn.classList.add("busy");$("lnFileTxt").textContent="Lendo o arquivo…";$("lnErro").hidden=true;
   await new Promise(r=>setTimeout(r,60));
   try{
-    let P=[];
+    let P=[],ativ=[];
     for(const f of files){let j;
       try{j=JSON.parse(await f.text())}catch(e){throw new Error(`"${f.name}" não é o arquivo da Linha do tempo (não abriu como JSON).`)}
-      P=P.concat(tlPontos(j));j=null}
-    P=tlLimpar(P);
+      const q=tlPontos(j);ativ=ativ.concat(q.ativ||[]);P=P.concat(q);j=null}
+    P=tlLimpar(P);TL.ativ=ativ;
     if(P.length<2)throw new Error("Não achei nenhum caminho com hora nesse arquivo. Confira se é o Timeline.json exportado do Google Maps.");
     TL.dias=tlDias(P);TL.sel=new Set();
     const anos=[...new Set(TL.dias.map(g=>g.dia.slice(0,4)))];TL.ano=anos[0];TL.curtos=false;
@@ -4773,17 +4795,27 @@ function renderTlDias(){
   $("lnAnos").querySelectorAll("[data-la]").forEach(b=>b.onclick=()=>{TL.ano=b.dataset.la;renderTlDias()});
   $("lnCurtos").onclick=()=>{TL.curtos=!TL.curtos;renderTlDias()};
   const lista=TL.dias.filter(g=>g.dia.startsWith(TL.ano)&&(TL.curtos?g.km>=1:g.km>=20));
-  $("lnDias").innerHTML=lista.length?lista.map(g=>{const v=tlViagemNoDia(g.dia);
-    return`<button type="button" class="alert" data-ld="${g.dia}"><span class="grow"><b>${tlDiaTxt(g.dia)} · ${fmtKm(g.km)} km</b><small>${hm(g.de)} às ${hm(g.ate)}${v?` · já tem a viagem "${esc(v.nome)}"`:""}</small></span><span class="chev">${ic("chev",18)}</span></button>`}).join(""):
+  $("lnDias").innerHTML=lista.length?lista.map(g=>{const v=tlViagemNoDia(g.dia),carro=tlEhCarro(g.dia),gg=tlGoogleAchou(g);
+    return`<button type="button" class="alert${carro?" lncarro":""}" data-ld="${g.dia}"><span class="grow"><b>${tlDiaTxt(g.dia)} · ${fmtKm(g.km)} km</b><small>${hm(g.de)} às ${hm(g.ate)}${v?` · já tem a viagem "${esc(v.nome)}"`:""}${!carro&&!v&&gg==="moto"?" · o Google achou que foi de moto":""}</small></span>${carro?`<span class="badge none">De carro</span>`:v?`<span class="badge ok">De moto</span>`:""}<span class="chev">${ic("chev",18)}</span></button>`}).join(""):
     `<div class="empty"><b>Nenhum dia de estrada em ${esc(TL.ano)}</b>${TL.curtos?"O Google não guardou caminho nesse ano.":"Toque em \"Dias com pouco km\" pra ver os dias com trajetos curtos."}</div>`;
   $("lnDias").querySelectorAll("[data-ld]").forEach(b=>b.onclick=()=>{TL.sel=new Set([b.dataset.ld]);tlAbrirForm()});
 }
+/* o que o Google achou do dia: de moto, de carro ou nada (ele quase sempre chama a moto de carro) */
+function tlGoogleAchou(g){const t={};for(const a of TL.ativ||[]){if(localISO(new Date(a.ini))!==g.dia)continue;t[a.v]=(t[a.v]||0)+(a.fim-a.ini)}
+  const m=(t.moto||0),c=(t.carro||0);if(!m&&!c)return null;return m>=c?"moto":"carro"}
+const tlDiasCarro=()=>(DB.perfil.diasCarro=Array.isArray(DB.perfil.diasCarro)?DB.perfil.diasCarro:[]);
+const tlEhCarro=d=>tlDiasCarro().includes(d);
+function tlVeiculo(v){TL.veiculo=v;$("lnVeic").querySelectorAll("[data-vc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.vc===v));
+  const carro=v==="carro";["lnNome","lnDe","lnAte","lnEstrada","lnDestino"].forEach(id=>{const l=$(id).closest("label");if(l)l.hidden=carro});
+  $("lnCarroInfo").hidden=!carro;$("lnCriar").textContent=carro?"Foi de carro: não contar":"Criar viagem"}
+function tlMarcarCarro(){const sel=tlSelecionados();const ds=tlDiasCarro();sel.forEach(g=>{if(!ds.includes(g.dia))ds.push(g.dia)});save();
+  toast(sel.length>1?"Dias marcados como carro: não entram na moto.":"Dia marcado como carro: não entra na moto.");tlPasso(2);renderTlDias()}
 function tlSelecionados(){return[...TL.sel].sort().map(tlDia).filter(Boolean)}
 function tlAbrirForm(){
   const sel=tlSelecionados();if(!sel.length)return;
   const v=tlViagemNoDia(sel[0].dia);
   $("lnNome").value=v&&!(v.segs&&v.segs.length)?v.nome:`Viagem de ${fmtData(sel[0].dia)}`;
-  tlPasso(3);tlAtualizarForm(true);
+  tlPasso(3);tlVeiculo(tlEhCarro(sel[0].dia)?"carro":"moto");tlAtualizarForm(true);
 }
 /* dias vizinhos com caminho, pra viagem de mais de um dia */
 function tlVizinhos(){
@@ -4840,7 +4872,9 @@ function tlPreview(){
 }
 async function tlCriar(e){
   e.preventDefault();
-  const sel=tlSelecionados();tlAplicarHoras();const raw=tlTrajeto(sel);
+  if(TL.veiculo==="carro"){tlMarcarCarro();return}
+  const sel=tlSelecionados();
+  {const ds=tlDiasCarro();const n=ds.length;DB.perfil.diasCarro=ds.filter(d=>!sel.some(g=>g.dia===d));if(DB.perfil.diasCarro.length!==n)save()}tlAplicarHoras();const raw=tlTrajeto(sel);
   if(!raw.length){toast("Nesse horário não tem caminho. Ajuste a saída e a chegada.");return}
   let segs=raw.map(s=>simplify(s.map(q=>[q.la,q.lo])).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]));
   let est=null;
@@ -4877,6 +4911,7 @@ $("lnOutroArq").onclick=()=>{TL.dias=[];TL.sel=new Set();tlPasso(1)};
 $("lnVoltar").onclick=()=>{tlPasso(2);renderTlDias()};
 ["lnDe","lnAte"].forEach(id=>$(id).addEventListener("change",()=>{tlAplicarHoras();tlPreview()}));
 $("lnForm").addEventListener("submit",tlCriar);
+$("lnVeic").querySelectorAll("[data-vc]").forEach(b=>b.onclick=()=>tlVeiculo(b.dataset.vc));
 $("lnEstrada").addEventListener("change",()=>{TL.estradaAuto=false});
 
 })();

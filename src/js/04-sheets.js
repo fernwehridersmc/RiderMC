@@ -159,7 +159,8 @@ function tripForDate(d){if(!d)return null;const v=reais().find(v=>v.inicio&&d>=v
 function openGastoSheet(o){
   gConfirm=false;gOnSave=o.onSave||null;
   if(o.id){const g=DB.gastos.find(g=>g.id===o.id);if(!g)return;editG={...g}}
-  else{const data=o.data||todayISO();editG={id:uid("g"),cat:o.cat||"comida",valor:null,data,litros:null,preco:null,cheio:true,odo:null,local:o.local||"",desc:"",itemId:null,viagemId:o.viagemId!==undefined?o.viagemId:tripForDate(data),_novo:true}}
+  else{const data=o.data||todayISO();editG={id:uid("g"),cat:o.cat||"comida",valor:null,data,litros:null,preco:null,cheio:true,odo:null,local:o.local||"",desc:"",itemId:null,viagemId:o.viagemId!==undefined?o.viagemId:(REC&&REC.ativo?"__rec":tripForDate(data)),_novo:true}}
+  if(REC&&REC.ativo&&!editG.viagemId&&(REC.gastoIds||[]).includes(editG.id))editG.viagemId="__rec";
   $("shGastoT").textContent=editG._novo?(editG.cat==="combustivel"?"Abastecimento":editG.cat==="manutencao"?"Serviço na moto":"Lançar gasto"):"Editar lançamento";
   setNum($("gValor"),editG.valor,2);$("gData").value=editG.data||"";
   setNum($("gLitros"),editG.litros,2);setNum($("gPreco"),editG.preco,2);
@@ -173,7 +174,7 @@ function openGastoSheet(o){
 }
 function fillTripSelect(){
   const vs=[...DB.viagens].sort(sortTrips);
-  $("gViagem").innerHTML=`<option value="">Nenhuma (gasto avulso)</option>`+vs.map(v=>`<option value="${v.id}"${v.id===editG.viagemId?" selected":""}>${esc(v.nome)} · ${esc(fmtPeriodo(v.inicio,v.fim))}</option>`).join("");
+  $("gViagem").innerHTML=(REC&&REC.ativo?`<option value="__rec"${editG.viagemId==="__rec"?" selected":""}>A viagem que está sendo gravada</option>`:"")+`<option value="">Nenhuma (rolê ou dia a dia: conta só pra moto)</option>`+vs.map(v=>`<option value="${v.id}"${v.id===editG.viagemId?" selected":""}>${esc(v.nome)} · ${esc(fmtPeriodo(v.inicio,v.fim))}</option>`).join("");
 }
 function renderGTypes(){
   typeGrid($("gTypes"),CATS,editG.cat,id=>{editG.cat=id;renderGTypes();gWarn()});
@@ -215,6 +216,11 @@ $("fGasto").addEventListener("submit",e=>{
   const g=readGasto();
   if(g.valor==null||g.valor<0){toast("Informe o valor.");$("gValor").focus();return}
   const W=gWarn();if(W.length&&!gConfirm){gConfirm=true;gWarn();toast("Tem algo estranho. Corrija, ou toque de novo pra salvar assim.");$("gWarn").scrollIntoView({behavior:"smooth",block:"center"});return}
+  /* viagem que está sendo gravada: o lançamento entra nela quando a gravação terminar */
+  if(REC){const ids=REC.gastoIds=REC.gastoIds||[];const k=ids.indexOf(g.id);
+    if(g.viagemId==="__rec"){g.viagemId=null;if(k<0)ids.push(g.id);if(g.cat==="combustivel"){REC.kmFuel=REC.km||0;autAvisou=false}recSave(true)}
+    else if(k>=0){ids.splice(k,1);recSave(true)}}
+  else if(g.viagemId==="__rec")g.viagemId=null;
   const i=DB.gastos.findIndex(x=>x.id===g.id);if(i>=0)DB.gastos[i]=g;else DB.gastos.push(g);
   if(g.odo!=null&&(DB.moto.odo==null||g.odo>DB.moto.odo)){DB.moto.odo=g.odo;DB.moto.odoData=g.data}
   save();closeSheet("shGasto");

@@ -183,7 +183,7 @@ $("recStopBtn").onclick=()=>{const tb=$("recTypes");tb.hidden=!tb.hidden;
     if(!p){toast("Ainda sem sinal do GPS. Tente de novo em instantes.");return}
     REC.paradas.push({tipo:b.dataset.rt,lat:p.lat,lon:p.lon,t:Date.now()});recSave(true);
     tb.hidden=true;updateRecLive();toast(`Parada marcada (${tipo(b.dataset.rt).nome}). Nome e fotos você coloca depois.`)})};
-$("recFuelBtn").onclick=()=>openGastoSheet({cat:"combustivel",viagemId:null,onSave:g=>{if(!REC)return;REC.gastoIds.push(g.id);REC.kmFuel=REC.km||0;autAvisou=false;recSave(true);updateRecLive()}});
+$("recFuelBtn").onclick=()=>openGastoSheet({cat:"combustivel",onSave:()=>{if(REC)updateRecLive()}});
 $("recCheckinBtn").onclick=()=>openCkSheet({viagemId:"__rec"});
 $("recAvisarBtn").onclick=openAvisar;
 $("recPill").onclick=()=>go("gravar");

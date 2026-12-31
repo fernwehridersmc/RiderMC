@@ -28,7 +28,9 @@ function tlTempo(v){
 /* junta todos os pontos com hora que o arquivo tiver.
    alt: só a altitude que veio do GPS (a do wi-fi não é confiável) */
 function tlPontos(j){
-  const P=[];
+  const P=[];P.ativ=[];
+  const tipo=(x,ini,fim)=>{if(!x||ini==null||fim==null||fim<=ini)return;const t=String(x).toUpperCase();
+    const v=/MOTORCYCL/.test(t)?"moto":/PASSENGER|VEHICLE|CAR|DRIVING|TAXI|BUS/.test(t)?"carro":/WALK|RUN|FOOT|CYCL|BIKE/.test(t)?"pe":null;if(v)P.ativ.push({ini,fim,v})};
   const add=(c,t,alt,acc)=>{c=tlCoord(c);t=tlTempo(t);if(!c||t==null)return;
     P.push({la:c[0],lo:c[1],t,ele:(alt!=null&&isFinite(+alt))?+alt:null,acc:(acc!=null&&isFinite(+acc))?+acc:null})};
   /* formato novo: o arquivo que o celular exporta (Android: objeto com semanticSegments; iPhone: uma lista) */
@@ -38,7 +40,7 @@ function tlPontos(j){
       let t=p.time??null;
       if(t==null&&p.durationMinutesOffsetFromStartTime!=null&&ini!=null)t=ini+(+p.durationMinutesOffsetFromStartTime)*60000;
       add(p.point,t)}
-    if(s.activity){add(s.activity.start,ini);add(s.activity.end,fim)}
+    if(s.activity){add(s.activity.start,ini);add(s.activity.end,fim);tipo((s.activity.topCandidate||{}).type,ini,fim)}
     if(s.visit){const loc=(s.visit.topCandidate||{}).placeLocation;add(loc,ini);add(loc,fim)}
   };
   if(Array.isArray(j))j.forEach(seg);
@@ -53,7 +55,7 @@ function tlPontos(j){
     if(Array.isArray(j.timelineObjects))for(const o of j.timelineObjects){if(!o)continue;
       const a=o.activitySegment,v=o.placeVisit;
       if(a){const d=a.duration||{};const ini=tlTempo(d.startTimestamp??d.startTimestampMs),fim=tlTempo(d.endTimestamp??d.endTimestampMs);
-        add(a.startLocation,ini);add(a.endLocation,fim);
+        add(a.startLocation,ini);add(a.endLocation,fim);tipo(a.activityType,ini,fim);
         const raw=(a.simplifiedRawPath&&a.simplifiedRawPath.points)||[];
         raw.forEach(p=>add(p,p.timestamp??p.timestampMs));
         if(!raw.length&&ini!=null&&fim!=null){const w=(a.waypointPath&&a.waypointPath.waypoints)||[];
@@ -142,11 +144,11 @@ async function lerArquivosTl(files){
   const btn=$("lnFileLbl");btn.classList.add("busy");$("lnFileTxt").textContent="Lendo o arquivo…";$("lnErro").hidden=true;
   await new Promise(r=>setTimeout(r,60));
   try{
-    let P=[];
+    let P=[],ativ=[];
     for(const f of files){let j;
       try{j=JSON.parse(await f.text())}catch(e){throw new Error(`"${f.name}" não é o arquivo da Linha do tempo (não abriu como JSON).`)}
-      P=P.concat(tlPontos(j));j=null}
-    P=tlLimpar(P);
+      const q=tlPontos(j);ativ=ativ.concat(q.ativ||[]);P=P.concat(q);j=null}
+    P=tlLimpar(P);TL.ativ=ativ;
     if(P.length<2)throw new Error("Não achei nenhum caminho com hora nesse arquivo. Confira se é o Timeline.json exportado do Google Maps.");
     TL.dias=tlDias(P);TL.sel=new Set();
     const anos=[...new Set(TL.dias.map(g=>g.dia.slice(0,4)))];TL.ano=anos[0];TL.curtos=false;
@@ -162,17 +164,27 @@ function renderTlDias(){
   $("lnAnos").querySelectorAll("[data-la]").forEach(b=>b.onclick=()=>{TL.ano=b.dataset.la;renderTlDias()});
   $("lnCurtos").onclick=()=>{TL.curtos=!TL.curtos;renderTlDias()};
   const lista=TL.dias.filter(g=>g.dia.startsWith(TL.ano)&&(TL.curtos?g.km>=1:g.km>=20));
-  $("lnDias").innerHTML=lista.length?lista.map(g=>{const v=tlViagemNoDia(g.dia);
-    return`<button type="button" class="alert" data-ld="${g.dia}"><span class="grow"><b>${tlDiaTxt(g.dia)} · ${fmtKm(g.km)} km</b><small>${hm(g.de)} às ${hm(g.ate)}${v?` · já tem a viagem "${esc(v.nome)}"`:""}</small></span><span class="chev">${ic("chev",18)}</span></button>`}).join(""):
+  $("lnDias").innerHTML=lista.length?lista.map(g=>{const v=tlViagemNoDia(g.dia),carro=tlEhCarro(g.dia),gg=tlGoogleAchou(g);
+    return`<button type="button" class="alert${carro?" lncarro":""}" data-ld="${g.dia}"><span class="grow"><b>${tlDiaTxt(g.dia)} · ${fmtKm(g.km)} km</b><small>${hm(g.de)} às ${hm(g.ate)}${v?` · já tem a viagem "${esc(v.nome)}"`:""}${!carro&&!v&&gg==="moto"?" · o Google achou que foi de moto":""}</small></span>${carro?`<span class="badge none">De carro</span>`:v?`<span class="badge ok">De moto</span>`:""}<span class="chev">${ic("chev",18)}</span></button>`}).join(""):
     `<div class="empty"><b>Nenhum dia de estrada em ${esc(TL.ano)}</b>${TL.curtos?"O Google não guardou caminho nesse ano.":"Toque em \"Dias com pouco km\" pra ver os dias com trajetos curtos."}</div>`;
   $("lnDias").querySelectorAll("[data-ld]").forEach(b=>b.onclick=()=>{TL.sel=new Set([b.dataset.ld]);tlAbrirForm()});
 }
+/* o que o Google achou do dia: de moto, de carro ou nada (ele quase sempre chama a moto de carro) */
+function tlGoogleAchou(g){const t={};for(const a of TL.ativ||[]){if(localISO(new Date(a.ini))!==g.dia)continue;t[a.v]=(t[a.v]||0)+(a.fim-a.ini)}
+  const m=(t.moto||0),c=(t.carro||0);if(!m&&!c)return null;return m>=c?"moto":"carro"}
+const tlDiasCarro=()=>(DB.perfil.diasCarro=Array.isArray(DB.perfil.diasCarro)?DB.perfil.diasCarro:[]);
+const tlEhCarro=d=>tlDiasCarro().includes(d);
+function tlVeiculo(v){TL.veiculo=v;$("lnVeic").querySelectorAll("[data-vc]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.vc===v));
+  const carro=v==="carro";["lnNome","lnDe","lnAte","lnEstrada","lnDestino"].forEach(id=>{const l=$(id).closest("label");if(l)l.hidden=carro});
+  $("lnCarroInfo").hidden=!carro;$("lnCriar").textContent=carro?"Foi de carro: não contar":"Criar viagem"}
+function tlMarcarCarro(){const sel=tlSelecionados();const ds=tlDiasCarro();sel.forEach(g=>{if(!ds.includes(g.dia))ds.push(g.dia)});save();
+  toast(sel.length>1?"Dias marcados como carro: não entram na moto.":"Dia marcado como carro: não entra na moto.");tlPasso(2);renderTlDias()}
 function tlSelecionados(){return[...TL.sel].sort().map(tlDia).filter(Boolean)}
 function tlAbrirForm(){
   const sel=tlSelecionados();if(!sel.length)return;
   const v=tlViagemNoDia(sel[0].dia);
   $("lnNome").value=v&&!(v.segs&&v.segs.length)?v.nome:`Viagem de ${fmtData(sel[0].dia)}`;
-  tlPasso(3);tlAtualizarForm(true);
+  tlPasso(3);tlVeiculo(tlEhCarro(sel[0].dia)?"carro":"moto");tlAtualizarForm(true);
 }
 /* dias vizinhos com caminho, pra viagem de mais de um dia */
 function tlVizinhos(){
@@ -229,7 +241,9 @@ function tlPreview(){
 }
 async function tlCriar(e){
   e.preventDefault();
-  const sel=tlSelecionados();tlAplicarHoras();const raw=tlTrajeto(sel);
+  if(TL.veiculo==="carro"){tlMarcarCarro();return}
+  const sel=tlSelecionados();
+  {const ds=tlDiasCarro();const n=ds.length;DB.perfil.diasCarro=ds.filter(d=>!sel.some(g=>g.dia===d));if(DB.perfil.diasCarro.length!==n)save()}tlAplicarHoras();const raw=tlTrajeto(sel);
   if(!raw.length){toast("Nesse horário não tem caminho. Ajuste a saída e a chegada.");return}
   let segs=raw.map(s=>simplify(s.map(q=>[q.la,q.lo])).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]));
   let est=null;
@@ -266,4 +280,5 @@ $("lnOutroArq").onclick=()=>{TL.dias=[];TL.sel=new Set();tlPasso(1)};
 $("lnVoltar").onclick=()=>{tlPasso(2);renderTlDias()};
 ["lnDe","lnAte"].forEach(id=>$(id).addEventListener("change",()=>{tlAplicarHoras();tlPreview()}));
 $("lnForm").addEventListener("submit",tlCriar);
+$("lnVeic").querySelectorAll("[data-vc]").forEach(b=>b.onclick=()=>tlVeiculo(b.dataset.vc));
 $("lnEstrada").addEventListener("change",()=>{TL.estradaAuto=false});

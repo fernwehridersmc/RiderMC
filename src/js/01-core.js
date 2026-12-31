@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const APP_VER="2.15";
+const APP_VER="2.16";
 /* ---- app Android (Capacitor): plugins nativos, ou null no navegador ---- */
 const CAP=window.Capacitor;
 const NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
@@ -287,6 +287,14 @@ function odoAtual(){let best=null,bestData="";
   for(const i of DB.itens)if(i.ultKm!=null&&(best==null||i.ultKm>best)){best=i.ultKm;bestData=i.ultData||""}
   if(DB.moto.odo!=null&&(best==null||DB.moto.odo>=best)){best=DB.moto.odo;bestData=DB.moto.odoData}
   return{km:best,data:bestData}}
+/* km que a moto rodou no ano pelo odômetro: viagens, rolês e ida ao trabalho, tudo junto */
+function kmOdoAno(y){const L=[];
+  for(const g of DB.gastos)if(g.odo!=null&&g.data)L.push([g.data,+g.odo]);
+  for(const i of DB.itens)if(i.ultKm!=null&&i.ultData)L.push([i.ultData,+i.ultKm]);
+  if(DB.moto.odo!=null&&DB.moto.odoData)L.push([DB.moto.odoData,+DB.moto.odo]);
+  const no=L.filter(x=>x[0].startsWith(y)).map(x=>x[1]),antes=L.filter(x=>x[0]<y).map(x=>x[1]);
+  if(!no.length)return null;const ini=antes.length?Math.max(...antes):Math.min(...no),fim=Math.max(...no);
+  return fim>ini?fim-ini:null}
 /* faixa possível pra uma moto 150 cc: fora disso é erro de digitação */
 const KML_MIN=12,KML_MAX=65,PRECO_MIN=3,PRECO_MAX=15;
 function tanque(){return+DB.moto.tanque>0?+DB.moto.tanque:16}

@@ -253,6 +253,7 @@
         <button class="btn btn-sm" type="button" id="mEdit">Editar</button>
       </div>
       <div class="stats" id="mStats"></div>
+      <p class="note" id="mKmAno"></p>
       <button class="btn" type="button" id="mOdoBtn">Atualizar odômetro</button>
     </div>
     <div class="list" id="mAlerts"></div>
@@ -522,6 +523,8 @@
     <form class="f" id="lnForm" hidden>
       <div class="full lnmapa" id="lnMapa"></div>
       <p class="full hint" id="lnInfo"></p>
+      <div class="full section" style="gap:6px"><span class="hint">Foi de moto ou de carro?</span><div class="chips" id="lnVeic"><button type="button" class="chip" data-vc="moto" aria-pressed="true">De moto</button><button type="button" class="chip" data-vc="carro" aria-pressed="false">De carro</button></div></div>
+      <p class="full note" id="lnCarroInfo" hidden>Dia de carro não vira viagem e não soma km, gasto nem consumo da moto. O dia fica marcado como carro na lista, e dá pra trocar depois.</p>
       <div class="full section" style="gap:6px"><span class="hint">Viagem de mais de um dia? Toque nos outros dias</span><div class="chips" id="lnDiasSel"></div></div>
       <label class="full" for="lnNome">Nome da viagem<input id="lnNome" type="text" placeholder="Ex.: Serra do Rio do Rastro"></label>
       <label for="lnDe">Saída<input id="lnDe" type="time"></label>
